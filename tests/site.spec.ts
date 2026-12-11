@@ -30,14 +30,16 @@ test('navigation is limited to content sections without decorative copy', async 
 test('project illustrations are decorative and preserve each card destination', async ({
   page,
 }) => {
-  const projects = [
+  const catalogue = [
+    ['HG-RLT', 'hg-rlt', 'https://github.com/ayixiayi/HG-RLT'],
     ['OpenMem', 'openmem', 'https://github.com/ayixiayi/OpenMem'],
-    ['agentrc', 'agentrc', 'https://github.com/ayixiayi/agentrc'],
     ['MusicBarOs', 'musicbaros', 'https://github.com/ayixiayi/MusicBarOs'],
+    ['agentrc', 'agentrc', 'https://github.com/ayixiayi/agentrc'],
   ];
   for (const route of ['/', '/projects/']) {
+    const projects = route === '/' ? catalogue.slice(0, 3) : catalogue;
     await page.goto(route);
-    await expect(page.locator('.project-card')).toHaveCount(3);
+    await expect(page.locator('.project-card')).toHaveCount(projects.length);
     await expect(page.locator('.project-card h3')).toHaveText(
       projects.map(([title]) => title),
     );
@@ -117,7 +119,10 @@ test('About identifies the artwork inspiration, explains how to revisit a genera
     'https://www.nasjonalmuseet.no/en/collection/object/NG.M.00546',
   );
   await expect(prose).toContainText('Canvas 2D');
-  await expect(prose).toContainText('点击首页的「重新生成」');
+  await expect(prose.getByRole('link', { name: '画册' })).toHaveAttribute(
+    'href',
+    '/plates/',
+  );
   await expect(prose).toContainText(
     '保留生成后的页面地址，可以再次打开同一构图',
   );
@@ -294,7 +299,16 @@ test('the site remains readable and navigable without JavaScript', async ({
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('[data-art-fallback]')).toBeVisible();
+  await expect(page.locator('.hero-art img')).toBeVisible();
+  await page.getByRole('link', { name: /原画与代码/ }).click();
+  const poster = page.locator('[data-art-fallback]');
+  const original = page.locator('.original');
+  await expect(poster).toBeVisible();
+  await expect(original).toBeVisible();
+  const top = await original.boundingBox();
+  expect((await poster.boundingBox())!.y).toBeGreaterThanOrEqual(
+    top!.y + top!.height - 1,
+  );
   await page
     .getByRole('navigation', { name: '主导航' })
     .getByRole('link', { name: '博客' })
@@ -336,6 +350,9 @@ for (const route of [
   '/',
   '/projects/',
   '/projects/openmem/',
+  '/projects/hg-rlt/',
+  '/projects/musicbaros/',
+  '/projects/agentrc/',
   '/blog/',
   '/plates/',
   '/about/',
@@ -435,13 +452,60 @@ test('the painting can be shared as a link or saved as an image', async ({
     'clipboard permissions are Chromium-only',
   );
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/plates/');
   await page.getByRole('button', { name: '复制这幅画的链接' }).click();
   await expect(page.locator('[data-art-status]')).toHaveText('已复制链接');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
-    /\/\?seed=1847$/,
+    /\/plates\/\?seed=1847$/,
   );
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '下载这幅画' }).click();
   expect((await download).suggestedFilename()).toBe('ayixiayi-seed-1847.webp');
+});
+
+test('OpenMem displays word boundaries without sending the input', async ({
+  page,
+}) => {
+  await page.goto('/projects/openmem/');
+  const field = page.getByLabel('中文分词');
+  const rows = page.locator('[data-tokens]');
+  await expect(rows.first()).toHaveText('空集合');
+  await expect(rows.last().locator('code')).toHaveText([
+    '用户',
+    '户偏',
+    '偏好',
+    '好中',
+    '中文',
+    '文回',
+    '回答',
+  ]);
+  const requests: string[] = [];
+  page.on('request', (req) => requests.push(req.url()));
+  await field.fill('MCP 中文回答！甲');
+  await expect(rows.first().locator('code')).toHaveText(['mcp']);
+  await expect(rows.last().locator('code')).toHaveText([
+    'mcp',
+    '中文',
+    '文回',
+    '回答',
+    '甲',
+  ]);
+  await field.fill('！');
+  await expect(rows.last()).toHaveText('空集合');
+  expect(requests.filter((url) => url.includes('MCP'))).toEqual([]);
+});
+
+test('a seed search opens its own drawing', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: '搜索站点' }).click();
+  await page.getByRole('searchbox').fill('1971');
+  const link = page.getByRole('dialog').getByRole('link', { name: /深谷余晖/ });
+  await expect(link).toHaveAttribute(
+    'href',
+    new URL('/plates/?seed=1971', page.url()).href,
+  );
+  await link.click();
+  await expect(page.locator('[data-art-status]')).toHaveText('seed 1971', {
+    timeout: 20000,
+  });
 });

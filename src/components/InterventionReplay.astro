@@ -1,0 +1,215 @@
+---
+import Icon from './Icon.astro';
+
+const steps = [50, 51, 52, 53, 54];
+const scenarios = ([52, 53, 54] as const).map((cut) => {
+  // The decision observed at 500 ns is accepted at 520 ns. Its first
+  // possible command is row 52 (525 ns). Without it, no successor runs.
+  const sent = steps.filter((step) => step < cut && step !== 51);
+  const prefix = sent.includes(52) ? sent.slice(0, 3) : [];
+  const explanation = {
+    52: '新决策还没发出第一条指令，人就接管了。第 50 步归上一段，没有下一段回放。',
+    53: '第 51 步暂停，跳过。第 53 步已经由人接管，只保留第 50 和 52 步，第三个位置补零。',
+    54: '晚一步接管，第 53 步仍由策略执行。跳过暂停后，恰好能取到三步。',
+  }[cut];
+  return { cut, prefix, explanation };
+});
+---
+
+<figure class="replay" aria-label="模拟动作回放">
+  <figcaption>
+    <span>动作回放</span>
+    <a href="https://github.com/ayixiayi/HG-RLT/blob/964d5aaca4b596425528078fe9ab7a245c65fde1/dagger_offline/test_rlt.py#L383-L421">
+      模拟数据 · 回归测试 <Icon name="external" size={14} />
+    </a>
+  </figcaption>
+  <fieldset>
+    <legend>从第几步开始人工接管？</legend>
+    <div class="choices">
+      {scenarios.map(({ cut, prefix, explanation }) => (
+        <>
+          <input
+            class="sr-only"
+            type="radio"
+            name="takeover"
+            id={`cut-${cut}`}
+            aria-describedby={`note-${cut}`}
+            checked={cut === 53}
+          />
+          <label for={`cut-${cut}`}>第 {cut} 步</label>
+          <div class="take">
+            <ol aria-label="控制记录">
+              {steps.map((step) => (
+                <li
+                  class:list={{
+                    pause: step === 51,
+                    boundary: step === cut,
+                    human: step >= cut,
+                  }}
+                >
+                  <span>{step}</span>
+                  {step === 51
+                    ? '暂停'
+                    : step === cut
+                      ? '接管'
+                      : step > cut
+                        ? '人工'
+                        : '执行'}
+                </li>
+              ))}
+            </ol>
+            <div class="prefix">
+              <span>下一段开头</span>
+              {prefix.length ? (
+                [0, 1, 2].map((i) => (
+                  <b class:list={{ pad: !prefix[i] }}>{prefix[i] ?? '补零'}</b>
+                ))
+              ) : (
+                <span>无</span>
+              )}
+            </div>
+            <p id={`note-${cut}`}>{explanation}</p>
+          </div>
+        </>
+      ))}
+    </div>
+  </fieldset>
+</figure>
+
+<style>
+  .replay {
+    padding: clamp(14px, 3vw, 28px);
+    margin: 0 0 36px;
+    color: var(--fog);
+    background: var(--ink-raised);
+    border-block: 1px solid var(--rule-strong);
+    font-size: 14px;
+    line-height: 1.75;
+  }
+  figcaption,
+  a,
+  .prefix {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  figcaption {
+    gap: 4px 12px;
+    justify-content: space-between;
+    color: var(--snow);
+    font: 400 22px/1.4 var(--font-display-cjk);
+  }
+  a {
+    gap: 3px;
+    color: var(--gold);
+    font: 13px/2 var(--font-sans);
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  fieldset,
+  legend,
+  ol {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    min-width: 0;
+  }
+  fieldset {
+    margin-top: 18px;
+  }
+  .choices,
+  ol {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  label {
+    grid-row: 1;
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    font-family: var(--font-mono);
+    border-bottom: 1px solid var(--rule-strong);
+    cursor: pointer;
+  }
+  label:hover,
+  input:checked + label {
+    color: var(--gold);
+    background: color-mix(in srgb, var(--gold) 8%, transparent);
+  }
+  input:checked + label {
+    box-shadow: inset 0 -2px var(--gold);
+  }
+  input:focus-visible + label {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  .take {
+    display: none;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  input:checked + label + .take {
+    display: block;
+  }
+  ol {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 22px 0 16px;
+    list-style: none;
+  }
+  li {
+    padding-block: 10px;
+    color: var(--snow);
+    background: var(--ink-soft);
+    text-align: center;
+    font-size: 13px;
+  }
+  li span {
+    display: block;
+    font: 20px/1.5 var(--font-mono);
+  }
+  .human,
+  .pause {
+    color: var(--fog);
+    background: var(--ink);
+  }
+  .pause {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 5px,
+      var(--rule) 5px 6px
+    );
+  }
+  .boundary {
+    position: relative;
+    color: var(--gold);
+  }
+  .boundary::before {
+    content: '';
+    position: absolute;
+    inset: -5px auto -5px 0;
+    border-left: 1px solid;
+  }
+  .prefix {
+    gap: 8px;
+    min-height: 36px;
+    margin-bottom: 8px;
+    color: var(--snow);
+  }
+  .prefix span:first-child {
+    margin-right: 6px;
+  }
+  .prefix b {
+    min-width: 42px;
+    text-align: center;
+    font: 16px/32px var(--font-mono);
+    color: var(--gold);
+    border: 1px solid var(--gold-soft);
+  }
+  .prefix .pad {
+    color: var(--fog);
+    font-size: 13px;
+    border: 1px dashed var(--rule-strong);
+  }
+</style>

@@ -1,6 +1,7 @@
 ---
 interface Props {
   name:
+    | 'compare'
     | 'arrow'
     | 'external'
     | 'search'
@@ -17,6 +18,7 @@ interface Props {
 }
 const { name, size = 20 } = Astro.props;
 const paths = {
+  compare: 'M12 2v20M9 5H3v14h6m6-14h6v14h-6M15 14l6-6m-6 10 6-6',
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   external: 'M7 17 17 7M7 7h10v10',
   search: 'M21 21l-5.2-5.2M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',

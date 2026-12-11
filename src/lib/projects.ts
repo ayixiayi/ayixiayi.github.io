@@ -84,6 +84,7 @@ export interface NowItem {
   label: string;
   title: string;
   detail: string;
+  href?: string;
 }
 
 export interface NowData {

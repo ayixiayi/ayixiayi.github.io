@@ -1,10 +1,12 @@
 # ayixiayi · 个人网站
 
-项目、随笔与代码生成的风景。线上地址：<https://www.ayixiayi.com>。
+[个人主页](https://www.ayixiayi.com/) · [项目](https://www.ayixiayi.com/projects/) · [博客](https://www.ayixiayi.com/blog/) · [画册](https://www.ayixiayi.com/plates/)
+
+![首页预览。旅人望着山谷另一端的宫殿，下方依次是机械臂、记忆检索与唱片机的线稿。](docs/homepage.webp)
 
 ## 本地开发
 
-需要 **Node.js >= 22.12.0** 和 npm。在仓库根目录运行：
+需要 **Node.js >= 22.12.0**、npm 和安装了 fontTools 与 Brotli 的 Python 3。在仓库根目录运行：
 
 ```sh
 npm ci
@@ -35,14 +37,15 @@ npm run dev
 
 ### 内容与站点功能
 
-- **板块结构**：主导航分为 `I 项目`（含 `/projects/<slug>/` 案例详情页）、`II 博客`、`III 画册`（`/plates/` 精选 6 幅种子构图）与 `IV 关于`（含跨文章与项目里程碑的「年表」）；首页末尾附「近况（Now）」展板。
+- 首页按项目、博客、近况排列。项目页展示所有公开案例，关于页按时间合并文章与项目里程碑。
+- 项目案例由 `src/pages/projects/[slug].astro` 渲染。HG-RLT 的接管回放、OpenMem 的中文分词和 MusicBarOs 的手势音量分别由 `InterventionReplay`、`TokenExample`、`GestureVolume` 提供。三个示例都在本地运行，不连接机械臂、数据库或摄像头。
 - 搜索索引在构建时生成到 `/search-index.json`，剥离 Markdown 语法后索引已发布文章、项目案例正文与画册图录；搜索在浏览器内执行。
 - `/rss.xml` 提供带 `atom:link` 与文章 `<category>` 标签的 RSS 2.0 订阅，sitemap 由 Astro 集成生成。
 - 文章页面自动将正文中的 `#` 标题降级以保证全页唯一 `<h1>`，生成目录（TOC）、文末「题跋」与点击按需加载的原生评论区（免登录，支持 Cloudflare Workers + D1 后端，部署说明见 `workers/comments/README.md`）。
 - Instrument Serif、Noto Serif SC、Manrope 和 IBM Plex Mono 均随构建产物自托管。构建期通过 `scripts/subset-cjk-font.py`（依赖 `fontTools` + `brotli`）将全站用到的汉字合并为单个 `noto-serif-sc-subset.woff2`，显著减少 CSS 体积与网络请求。
-- 每篇文章在构建时生成一张 1200 × 630 的分享卡片 `/og/<文章>.png`（画作裁切 + 标题 + 日期），由 Satori 与 resvg 渲染。
+- 构建时使用 Satori 与 resvg 为文章和项目生成 1200 × 630 的分享卡片，分别放在 `/og/<文章>.png` 和 `/project-cards/<项目>.png`。
 - 首页与关于页的年级（大一 … 大四 / Freshman … Senior）由 `src/data/site.ts` 中的入学年份在构建时算出，每年 9 月 1 日（北京时间）由工作流定时重新构建一次。
-- 首页画作使用零依赖原生 Canvas 2D 引擎（支持 `?seed=1..999999` 复现），展签支持复制链接或下载图像；运行 `npm run art:poster` 可批量更新默认海报、OG 裁切图及 `public/images/plates/seed-*.webp`。
+- 首页使用基特尔森的原画。画册支持拖动对照、键盘调节、按种子重画、复制链接和下载。图像来源、授权和生成算法见 [画册说明](docs/art.md)。
 
 ## 发布文章
 
@@ -80,9 +83,7 @@ draft: true
 
 ## 生成艺术与默认海报
 
-首页显示静态海报，点击「重新生成」后按需加载零依赖原生 Canvas 2D 引擎。绘制完成后停止渲染循环，不持续播放动画。当前种子写入首页 URL，如 `/?seed=1847`；相同种子在同一渲染环境下生成相同图像。种子范围为 1–999999，无效参数保留默认海报。无 JavaScript 时仍可阅读网站并看到海报。
-
-图像使用冷灰山谷与小面积暖色宫殿。种子同时改变山谷位置、宽度、地平线和地形纹理，光线与水面跟随山谷。实现说明见 [docs/art.md](docs/art.md)。
+画册 `/plates/` 默认用静态图显示原画和种子 1847 的山谷。输入种子、随机生成或打开 `/plates/?seed=4219` 时才加载 Canvas 2D 引擎。有效种子为 1 到 999999 之间的整数，旧链接 `/?seed=…` 会转到对应的画册页。禁用 JavaScript 时两幅图依次展示。
 
 改变默认画面、引擎或 `src/data/plates.json` 后，请重新生成并检查海报与画册图片。先启动开发服务器，再在另一个终端运行：
 
@@ -90,7 +91,7 @@ draft: true
 npm run art:poster
 ```
 
-该命令使用 Playwright Chromium，访问**已经运行的** `http://127.0.0.1:4321/`，绘制并保存默认海报 `public/images/landscape.webp`、分享卡片底图 `src/assets/og-base.jpg` 以及全部 6 幅精选画册图 `public/images/plates/seed-*.webp`（支持 `--plates` 或 `--poster-only`）；不会自行启动服务器。默认种子定义在 `src/art/landscape.ts`。自定义服务器地址可作为可选参数传入：
+该命令使用 Playwright Chromium，访问**已经运行的** `http://127.0.0.1:4321/plates/`，绘制并保存默认海报 `public/images/landscape.webp`、分享卡片底图 `src/assets/og-base.jpg` 以及全部 6 幅画册缩略图 `public/images/plates/seed-*.webp`（支持 `--plates` 或 `--poster-only`）；不会自行启动服务器。默认种子定义在 `src/art/landscape.ts`。自定义服务器地址可作为可选参数传入：
 
 ```sh
 npm run art:poster -- http://127.0.0.1:4321

@@ -16,7 +16,7 @@ export type LandscapeHandle = {
 
 type RGB = [number, number, number];
 
-// Numerical Recipes 32-bit LCG, matching the original seeded composition exactly.
+// Numerical Recipes 32-bit LCG, for stable seeded compositions.
 const LCG_M = 4294967296;
 const LCG_A = 1664525;
 const LCG_C = 1013904223;
@@ -101,7 +101,7 @@ export function renderLandscape(
 ): LandscapeHandle {
   const W = 1600;
   const H = 1000;
-  const haze: RGB = [156, 170, 174];
+
   const budget = options.frameBudgetMs ?? 11;
 
   let stopped = false;
@@ -122,7 +122,7 @@ export function renderLandscape(
     canvas = document.createElement('canvas');
     canvas.width = options.width;
     canvas.height = options.height;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('Unable to acquire 2D canvas context.');
     host.append(canvas);
 
@@ -175,14 +175,58 @@ export function renderLandscape(
     const clamp = (v: number, lo: number, hi: number) =>
       Math.min(hi, Math.max(lo, v));
 
-    // One shared geography keeps the light, architecture and water connected.
-    const valleyX = random(890, 1180);
-    const valleyWidth = random(230, 330);
-    const horizon = random(385, 440);
-    // The light sits low in the far valley, so every range is backlit.
+    // One shared geography keeps the light, architecture and ridges connected.
+    const valleyX = random(500, 1100);
+    const valleyWidth = random(220, 405);
+    const horizon = random(317, 438);
+    // The fourth draw chooses the pigments, independently of the landforms.
+    const palettes: [RGB, RGB, RGB, RGB][] = [
+      [
+        [39, 59, 80],
+        [228, 222, 199],
+        [141, 163, 173],
+        [14, 32, 39],
+      ],
+      [
+        [56, 77, 86],
+        [224, 232, 220],
+        [176, 198, 186],
+        [16, 40, 42],
+      ],
+      [
+        [98, 111, 130],
+        [228, 221, 228],
+        [181, 178, 198],
+        [35, 39, 59],
+      ],
+      [
+        [81, 68, 90],
+        [245, 202, 155],
+        [195, 162, 147],
+        [35, 31, 47],
+      ],
+      [
+        [6, 15, 37],
+        [84, 114, 154],
+        [32, 61, 99],
+        [6, 15, 29],
+      ],
+      [
+        [53, 64, 77],
+        [183, 199, 208],
+        [118, 142, 169],
+        [17, 33, 51],
+      ],
+    ];
+    // Keep the cold slate light rarer than the five other skies.
+    const skyTone = random();
+    const slate = palettes.length - 1;
+    const [zenith, daylight, haze, deep] =
+      palettes[skyTone < 0.9 ? Math.floor((skyTone / 0.9) * slate) : slate];
     const lightX = valleyX + 70;
-    const lightY = horizon - 70;
-
+    const lightY = horizon - 55;
+    const relief = random(0.75, 1.24);
+    const roughness = createNoise(options.seed ^ 773, 6, 0.58);
     context.fillStyle = 'rgb(46,61,65)';
     context.fillRect(0, 0, options.width, options.height);
 
@@ -206,48 +250,57 @@ export function renderLandscape(
 
     const sky = () => {
       jobs.push(() => {
-        const fall = context.createLinearGradient(0, 0, 0, horizon + 120);
-        fall.addColorStop(0, 'rgb(34,47,57)');
-        fall.addColorStop(0.45, 'rgb(76,92,103)');
-        fall.addColorStop(0.82, 'rgb(136,150,156)');
-        fall.addColorStop(1, 'rgb(160,172,174)');
+        const fall = context.createLinearGradient(0, 0, 0, horizon + 130);
+        fall.addColorStop(0, rgba(zenith, 1));
+        fall.addColorStop(0.73, rgba(mix(daylight, haze, 0.41), 1));
+        fall.addColorStop(1, rgba(haze, 1));
         context.fillStyle = fall;
-        context.fillRect(0, 0, W, horizon + 120);
+        context.fillRect(0, 0, W, horizon + 130);
         const glow = context.createRadialGradient(
           lightX,
           lightY,
           0,
           lightX,
           lightY,
-          560,
+          610,
         );
-        glow.addColorStop(0, 'rgba(214,206,184,0.34)');
-        glow.addColorStop(0.35, 'rgba(190,192,184,0.14)');
-        glow.addColorStop(1, 'rgba(180,190,192,0)');
+        glow.addColorStop(0, rgba(daylight, 0.99));
+        glow.addColorStop(1, rgba(daylight, 0));
         context.fillStyle = glow;
-        context.fillRect(0, 0, W, horizon + 120);
+        context.fillRect(0, 0, W, horizon + 130);
       });
-      // Soft cloud banks: long, low-contrast strokes that thin toward the light.
-      marks(1700, (c) => {
-        const y = random() ** 1.35 * (horizon + 10);
-        const x = random(-100, W);
-        const bank = noise(x * 0.0016, y * 0.011);
-        if (bank < 0.47) return;
-        const light = bell(x, lightX, 520) * bell(y, lightY, 240);
-        const tone = (y / horizon) * 38 + light * 30 + (bank - 0.5) * 60;
-        c.strokeStyle = rgba(shade([66, 80, 90], tone), random(0.025, 0.06));
-        c.lineWidth = random(6, 22);
-        const length = random(60, 320);
-        c.beginPath();
-        c.moveTo(x, y);
-        c.quadraticCurveTo(
-          x + length / 2,
-          y + random(-3, 3),
-          x + length,
-          y + random(-2, 2),
-        );
-        c.stroke();
-      });
+      // Broken, wind-sheared clouds. The same field determines the long
+      // washes and the fine highlights at the trailing edges.
+      for (const scale of [1, 0.24])
+        marks(6900, (c) => {
+          const x = random(-120, W);
+          const y = random(0, horizon);
+          const vapour = roughness(
+            x * 0.0022,
+            y * 0.013 + noise(x * 0.0025, y * 0.007) * 2.3,
+          );
+          const light = bell(x, lightX, 560) * bell(y, lightY, 210);
+          const weight = clamp((vapour - 0.46) * 5, 0, 1);
+          if (!weight) return;
+          c.strokeStyle = rgba(
+            mix(
+              zenith,
+              daylight,
+              clamp(
+                (y / horizon) * 0.67 + light * 0.49 + (vapour - 0.64) * 2.2,
+                0,
+                1,
+              ),
+            ),
+            weight * random(0.03, 0.17),
+          );
+          c.lineWidth = random(2, 12) * scale;
+          const dx = random(18, 121) * scale;
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x + dx, y + (noise(x * 0.008, y * 0.01) - 0.4) * dx * 0.23);
+          c.stroke();
+        });
     };
 
     const ridge = (
@@ -258,7 +311,7 @@ export function renderLandscape(
     ) => {
       const heights: number[] = [];
       for (let x = 0; x <= W; x += 2) {
-        const valley = bell(x, valleyX - layer * 29, valleyWidth + layer * 13);
+        const valley = bell(x, valleyX - layer * 18, valleyWidth + layer * 18);
         const massif = 0.5 + noise(x * 0.0021, layer * 5.7) * 0.8;
         // Ridged noise gives summits and saddles; a slower field decides which
         // stretches rise into peaks and which stay as rounded shoulders.
@@ -266,15 +319,17 @@ export function renderLandscape(
         const crest = 1 - Math.sqrt(fold * fold + 0.006);
         const lift = clamp((noise(x * 0.0017, layer * 2.9) - 0.35) * 2.4, 0, 1);
         const crag =
+          (roughness(x * 0.007, layer * 11.41 + 43) - 0.54) * (46 + layer * 5) +
           (noise(x * 0.024, layer * 8.1) - 0.5) * 11 +
           (noise(x * 0.08, layer * 3.3) - 0.5) * 3;
         const spur = layer === 2 ? bell(x, valleyX + 70, 125) * 88 : 0;
         heights.push(
           base -
             (1 - valley) *
-              (massif * (150 + layer * 16) +
+              (layer < 3 ? relief : 0.72) *
+              (massif * (120 + layer * 20) +
                 crest ** 4 * lift * (95 + layer * 10)) +
-            crag * (0.5 + layer * 0.12) -
+            crag * (layer === 2 ? 0.66 : 1.1) -
             spur,
         );
       }
@@ -291,7 +346,7 @@ export function renderLandscape(
         );
       // Aerial perspective: far ranges dissolve into the haze.
       const air = Math.max(0, 0.46 - layer * 0.085);
-      const pigment = mix(color, haze, air);
+      const pigment = mix(mix(color, deep, 0.55), haze, air * 1.44);
       const top = Math.min(...heights);
       const foot = base + 200;
 
@@ -305,9 +360,9 @@ export function renderLandscape(
         context.clip();
         // Tone: crests hold the light, the foot of each range sinks into mist.
         const tone = context.createLinearGradient(0, top, 0, foot);
-        tone.addColorStop(0, rgba(shade(pigment, 8), 1));
-        tone.addColorStop(0.5, rgba(pigment, 1));
-        tone.addColorStop(1, rgba(mix(pigment, haze, 0.34 - layer * 0.04), 1));
+        tone.addColorStop(0, rgba(shade(pigment, -6), 1));
+        tone.addColorStop(0.5, rgba(mix(pigment, haze, 0.21), 1));
+        tone.addColorStop(1, rgba(mix(pigment, haze, 0.9 - layer * 0.115), 1));
         context.fillStyle = tone;
         context.fillRect(0, top - 2, W, H - top + 2);
         // Planes of light and shadow, washed in narrow overlapping columns.
@@ -348,9 +403,9 @@ export function renderLandscape(
         const grain = noise(x * 0.012, y * 0.009, layer * 4.1) - 0.5;
         const amount =
           facing(x) * (8 + near * 12) + grain * 30 - ((y - crestY) / 230) * 6;
-        c.strokeStyle = rgba(shade(pigment, amount), random(0.05, 0.13));
+        c.strokeStyle = rgba(shade(pigment, amount), random(0.08, 0.2));
         c.lineWidth = random(1.2, 3.6) + layer * 0.3;
-        const drift = slopeAt(x) * 0.7;
+        const drift = slopeAt(x) * 0.92;
         let px = x;
         let py = y;
         c.beginPath();
@@ -404,6 +459,21 @@ export function renderLandscape(
         c.lineTo(x + slopeAt(x) * length * 0.6, y + length);
         c.stroke();
       });
+      if (layer >= 2 && layer < 5) {
+        marks(2700, (c) => {
+          const x = random(W);
+          if (layer === 2 && Math.abs(x - lightX) < 102) return;
+          const y = at(x) + random(0, layer * 9);
+          const h =
+            (layer - 1) * random(1, 6) * (noise(x * 0.024, layer * 17) * 1.9);
+          c.fillStyle = rgba(shade(pigment, random(-16, 5)), random(0.5, 0.92));
+          c.beginPath();
+          c.moveTo(x - h * 0.19, y);
+          c.lineTo(x, y - h);
+          c.lineTo(x + h * 0.17, y);
+          c.fill();
+        });
+      }
       return at;
     };
 
@@ -437,181 +507,132 @@ export function renderLandscape(
       });
     };
 
+    // The illuminated edge is a settlement strung along the contour.
+    // Roofs overlap, the farther spires dissolve into the reflected light.
     const palace = (ground: (x: number) => number) => {
-      // Find the local crest so the walls meet rock rather than hanging down a slope.
-      let x = valleyX + 40;
-      for (let candidate = x + 2; candidate <= valleyX + 140; candidate += 2) {
-        if (ground(candidate) < ground(x)) x = candidate;
-      }
-      const y = ground(x) + 2;
-      // Towers from the back pair to the keep: offset, width, height, spire.
-      const towers: [number, number, number, number][] = [
-        [-31, 6, 15, 9],
-        [31, 6, 17, 10],
-        [-22, 7, 25, 12],
-        [22, 7, 23, 12],
-        [-12, 8, 35, 15],
-        [12, 8, 33, 15],
-        [0, 12, 47, 21],
-      ].map(([dx, w, h, s]) => [dx, w, h + random(-2, 2), s + random(-1, 2)]);
-
       jobs.push(() => {
-        context.lineCap = 'round';
-        context.lineJoin = 'round';
-        const halo = context.createRadialGradient(x, y - 28, 0, x, y - 28, 130);
-        halo.addColorStop(0, 'rgba(236,200,128,0.26)');
-        halo.addColorStop(0.4, 'rgba(214,186,130,0.1)');
-        halo.addColorStop(1, 'rgba(200,180,140,0)');
-        context.fillStyle = halo;
-        context.fillRect(x - 140, y - 170, 280, 260);
-
-        const body = (left: number, width: number) => {
-          const g = context.createLinearGradient(left, 0, left + width, 0);
-          g.addColorStop(0, 'rgb(252,226,158)');
-          g.addColorStop(0.35, 'rgb(226,184,104)');
-          g.addColorStop(1, 'rgb(150,112,60)');
-          return g;
-        };
-
-        // Curtain wall with crenellations.
-        context.fillStyle = body(x - 34, 68);
-        context.fillRect(x - 34, y - 10, 68, 14);
-        context.fillStyle = 'rgb(246,214,146)';
-        for (let cx = x - 34; cx < x + 34; cx += 4)
-          context.fillRect(cx, y - 12, 2, 2);
-
-        for (const [dx, w, h, spire] of towers) {
-          const tx = x + dx;
-          const left = tx - w / 2;
-          const foot = Math.max(y, ground(tx)) + 3;
-          const top = y - h;
-          context.fillStyle = body(left, w);
-          context.fillRect(left, top, w, foot - top);
-          // Cornice.
-          context.fillStyle = 'rgba(90,66,40,0.7)';
-          context.fillRect(left - 0.5, top, w + 1, 1.2);
-          // Slate spire, lit on the valley side, with a gold finial.
-          context.fillStyle = 'rgb(58,72,82)';
-          context.beginPath();
-          context.moveTo(left - 1.5, top);
-          context.quadraticCurveTo(
-            tx - w * 0.15,
-            top - spire * 0.45,
-            tx,
-            top - spire,
-          );
-          context.quadraticCurveTo(
-            tx + w * 0.15,
-            top - spire * 0.45,
-            left + w + 1.5,
-            top,
-          );
-          context.closePath();
-          context.fill();
-          context.strokeStyle = 'rgba(214,190,132,0.75)';
-          context.lineWidth = 0.7;
-          context.beginPath();
-          context.moveTo(left - 1.2, top);
-          context.quadraticCurveTo(
-            tx - w * 0.15,
-            top - spire * 0.45,
-            tx,
-            top - spire,
-          );
-          context.stroke();
-          context.strokeStyle = 'rgb(236,204,128)';
-          context.beginPath();
-          context.moveTo(tx, top - spire);
-          context.lineTo(tx, top - spire - 5);
-          context.stroke();
-          // Lit windows in the upper storeys.
-          context.fillStyle = 'rgb(255,240,196)';
-          const columns = w >= 8 ? [tx - w / 4, tx + w / 4 - 1] : [tx - 0.6];
-          for (let wy = top + 5; wy < y - 6; wy += 7) {
-            for (const wx of columns) context.fillRect(wx, wy, 1.3, 2.4);
+        const x = lightX;
+        const y = ground(x);
+        const glow = context.createRadialGradient(x, y - 18, 0, x, y - 18, 158);
+        glow.addColorStop(0, 'rgba(255,221,144,.44)');
+        glow.addColorStop(1, 'rgba(244,199,129,0)');
+        context.fillStyle = glow;
+        context.fillRect(x - 160, y - 180, 320, 330);
+        for (let row = 0; row < 3; row++) {
+          for (let offset = -92; offset < 90; offset += random(2, 8)) {
+            const left = x + offset,
+              width = random(2.5, 11);
+            const lift = bell(offset, 0, 58);
+            const foot = ground(left);
+            const tall = random() < 0.16;
+            const top =
+              foot -
+              (random(2, 16) + (tall ? random(8, 36) : 2)) *
+                lift *
+                (1.25 - row * 0.33);
+            const roof = top - random(1, tall ? 22 : 5) * lift;
+            context.fillStyle = rgba(
+              mix([255, 233, 169], [200, 124, 51], random()),
+              random(0.63, 1),
+            );
+            context.fillRect(left, top, width, foot - top + 1);
+            context.fillStyle = rgba([255, 237, 178], random(0.35, 1));
+            context.fillRect(left, top, width * 0.38, foot - top);
+            context.beginPath();
+            context.moveTo(left - 1, top);
+            context.lineTo(left + width * 0.48, roof);
+            context.lineTo(left + width + 1, top);
+            context.fillStyle = rgba(
+              mix([255, 209, 107], [109, 79, 60], random()),
+              0.8,
+            );
+            context.fill();
+            context.fillStyle = '#ffefae';
+            if (tall) context.fillRect(left + width * 0.48, roof - 5, 0.85, 6);
+            for (let h = top + 2; h < foot; h += 5)
+              context.fillRect(left + width * 0.66, h, 1.3, 2);
           }
         }
-        // Seat the palace on the rock.
-        context.strokeStyle = 'rgba(40,46,44,0.8)';
-        context.lineWidth = 1.5;
-        context.beginPath();
-        for (let dx = -36; dx <= 36; dx += 2)
-          context.lineTo(x + dx, ground(x + dx) + 2);
-        context.stroke();
+        // Break up the foundation with flecks of light on the ridge.
+        for (let i = 0; i < 540; i++) {
+          const dx = randomGaussian(0, 52),
+            tx = x + dx;
+          if (Math.abs(dx) > 113) continue;
+          context.fillStyle =
+            random() > 0.5 ? 'rgba(255,203,98,.78)' : 'rgba(255,247,183,.79)';
+          context.fillRect(
+            tx,
+            ground(tx) + randomGaussian(-3, 5),
+            random(0.5, 3.1),
+            random(0.5, 2),
+          );
+        }
       });
     };
 
     sky();
     ridge(0, horizon, [120, 136, 146], 1100);
-    fog(horizon + 60, 0.3);
+    fog(horizon + 42, 0.55);
     ridge(1, horizon + 65, [92, 110, 124], 1300);
-    fog(horizon + 130, 0.28);
+    fog(horizon + 127, 0.55);
     const palaceGround = ridge(2, horizon + 138, [68, 88, 103], 1500);
     palace(palaceGround);
-    fog(horizon + 215, 0.24);
+    fog(horizon + 207, 0.64);
     ridge(3, horizon + 236, [48, 66, 80], 1700);
-    fog(horizon + 330, 0.18);
+    fog(horizon + 342, 0.53);
     ridge(4, horizon + 382, [33, 48, 60], 1900);
 
-    // Broken reflections suggest water without outlining a bright ribbon.
-    marks(3600, (c) => {
-      const t = random();
-      const top = horizon + 213;
-      const y = top + t * (H - top);
-      const center = valleyX - 86 - t * 203 + Math.sin(t * 7) * 42 * t;
-      const halfWidth = (4 + t ** 1.5 * 85) * (0.7 + noise(t * 6) * 0.7);
-      const x = center + random(-halfWidth, halfWidth);
-      const shine = noise(x * 0.027, y * 0.049);
-      c.strokeStyle = rgba(
-        [100 + shine * 30, 122 + shine * 26, 124 + shine * 16],
-        random(0.03, 0.14) * bell(x, center, halfWidth * 0.9),
-      );
-      c.lineWidth = random(0.6, 1.6);
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x + random(3, 8 + t * 18), y - 0.3);
-      c.stroke();
-    });
+    fog(horizon + 498, 0.43);
+    const front = ridge(5, horizon + 620, deep, 1800);
 
-    const front = ridge(5, horizon + 666, [21, 31, 39], 2000);
-
-    // Dark spruce stand on the near slope, kept clear of the valley.
-    marks(1100, (c) => {
+    // Large firs frame the valley. The branches are ragged fans with
+    // tapering gaps so the silhouettes stay legible at thumbnail size.
+    marks(1300, (c) => {
       const x = random(W);
-      const ground = front(x) + random(-4, 80);
-      if (
-        ground > H + 10 ||
-        (x > valleyX - 450 && x < valleyX + 210) ||
-        noise(x * 0.016, ground * 0.012) < 0.48
-      )
-        return;
-      const height = random(8, 40) * (0.55 + (ground - 700) / 320);
-      const width = height * random(0.2, 0.28);
-      c.fillStyle = rgba([15 + random(6), 26 + random(6), 28], 0.92);
+      const y = front(x) + random(0, 190);
+      const bank = clamp((Math.abs(x - valleyX) - 260) / 460, 0, 1);
+      const h =
+        (15 + random() ** 3 * 180) * bank * (0.55 + noise(x * 0.014, 9));
+      if (y - h > H || h < 6) return;
+      c.fillStyle = rgba(shade(deep, random(-12, 8)), random(0.78, 1));
+      c.fillRect(x - h * 0.009, y - h, h * 0.018, h);
       c.beginPath();
-      c.moveTo(x, ground - height);
-      for (let k = 1; k <= 6; k++) {
-        const t = k / 6;
-        const reach = width * t * (k % 2 ? 1 : 0.62);
-        c.lineTo(x + reach, ground - height * (1 - t) + 1);
+      for (let i = 0; i < 23; i++) {
+        const ratio = (i + 2) / 28;
+        const reach = h * (0.019 + ratio * 0.152) * random(0.44, 1);
+        const dy = y - h + ratio * h;
+        for (const sign of [-1, 1]) {
+          c.moveTo(x, dy - h * 0.08);
+          c.lineTo(x + sign * reach, dy + reach * random(0.18, 0.66));
+          c.lineTo(x + sign * reach * 0.62, dy + reach * 0.26);
+          c.lineTo(x + sign * reach * 0.82, dy + reach * 0.59);
+          c.lineTo(x, dy);
+        }
       }
-      for (let k = 6; k >= 1; k--) {
-        const t = k / 6;
-        const reach = width * t * (k % 2 ? 1 : 0.62);
-        c.lineTo(x - reach, ground - height * (1 - t) + 1);
-      }
-      c.closePath();
       c.fill();
     });
 
-    jobs.push(() => {
-      // A light glaze keeps the left side quiet under the page's own shading.
-      const glaze = context.createLinearGradient(0, 0, 820, 0);
-      glaze.addColorStop(0, 'rgba(14,24,28,0.22)');
-      glaze.addColorStop(1, 'rgba(14,24,28,0)');
-      context.fillStyle = glaze;
-      context.fillRect(0, 0, 820, H);
-    });
+    // Grain belongs to the exported image, too. Work in strips, using a
+    // separate deterministic stream so pixel count never shifts geometry.
+    const grain = createLcg(options.seed ^ 0x69ad);
+    for (let y = 0; y < options.height; y += 64) {
+      jobs.push(() => {
+        const strip = context.getImageData(
+          0,
+          y,
+          options.width,
+          Math.min(64, options.height - y),
+        );
+        const pixels = strip.data;
+        for (let k = 0; k < pixels.length; k += 4) {
+          const tooth = (grain() + grain() - 1) * 12;
+          pixels[k] += tooth;
+          pixels[k + 1] += tooth;
+          pixels[k + 2] += tooth;
+        }
+        context.putImageData(strip, 0, y);
+      });
+    }
 
     const step = () => {
       frameId = 0;

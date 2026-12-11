@@ -41,7 +41,7 @@ collections:
       - { label: "网址", name: "slug", widget: "string", required: false, pattern: ["^[a-z0-9]+(-[a-z0-9]+)*$", "只能包含小写字母、数字和连字符"] }
       - { label: "副标题", name: "subtitle", widget: "string", required: false }
       - { label: "摘要", name: "summary", widget: "text" }
-      - { label: "版画主题", name: "motif", widget: "select", options: ["memory", "orchestration", "music"], default: "memory" }
+      - { label: "项目插图", name: "motif", widget: "select", options: ["robot", "memory", "orchestration", "music"], default: "memory" }
       - { label: "状态", name: "status", widget: "select", options: [{ label: "进行中", value: "active" }, { label: "维护中", value: "maintained" }, { label: "已归档", value: "archived" }], default: "active" }
       - { label: "时间段", name: "period", widget: "string", hint: "例如 2026 — 至今" }
       - { label: "排序", name: "order", widget: "number", value_type: "int", min: 1, default: 1 }
@@ -79,6 +79,7 @@ collections:
               - { label: "栏目标签", name: "label", widget: "string", hint: "例如 在做 / 在学 / 在读" }
               - { label: "标题", name: "title", widget: "string" }
               - { label: "补充说明", name: "detail", widget: "text", required: false }
+              - { label: "站内链接", name: "href", widget: "string", required: false, pattern: ["^/[^/].*", "请输入以 / 开头的站内路径"] }
       - name: "plates"
         label: "风景画册（Plates）"
         file: "src/data/plates.json"

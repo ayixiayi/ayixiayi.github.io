@@ -206,10 +206,13 @@ test('the plates gallery renders 6 framed prints linking to seeded landscapes', 
   await page.goto('/plates/');
   const cards = page.locator('.plate-card');
   await expect(cards).toHaveCount(6);
-  await expect(cards.first().locator('a')).toHaveAttribute('href', '/');
+  await expect(cards.first().locator('a')).toHaveAttribute(
+    'href',
+    '/plates/?seed=1847',
+  );
   await expect(cards.nth(1).locator('a')).toHaveAttribute(
     'href',
-    '/?seed=1971',
+    '/plates/?seed=1971',
   );
   await page.setViewportSize({ width: 320, height: 640 });
   expect(

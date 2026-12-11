@@ -40,25 +40,13 @@ export async function GET() {
         .filter(Boolean)
         .join(' '),
     })),
-    {
-      title: '风景图录',
-      description:
-        '六幅精选程序生成山谷与远景宫殿构图，可按种子编号重新绘制或下载。',
-      url: '/plates/',
-      kind: '图录',
-      tags: ['生成艺术', '图录', 'Seed'],
-      text: [
-        '风景图录',
-        'Plates',
-        '生成艺术',
-        '程序风景',
-        '种子',
-        ...plates.flatMap((plate) => [
-          plate.title,
-          plate.caption,
-          `seed ${plate.seed}`,
-        ]),
-      ].join(' '),
-    },
+    ...plates.map((plate) => ({
+      title: plate.title,
+      description: plate.caption,
+      url: `/plates/?seed=${plate.seed}`,
+      kind: '画作',
+      tags: ['生成艺术', '画册', '风景图录', 'Canvas', 'Soria Moria'],
+      text: `种子 seed ${plate.seed} ${plate.numeral}`,
+    })),
   ]);
 }

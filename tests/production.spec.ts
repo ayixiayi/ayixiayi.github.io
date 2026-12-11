@@ -50,3 +50,29 @@ test('real published articles have reachable pages, matching titles, single h1 a
     }
   }
 });
+
+test('each published project has a usable social card and a direct repository link', async ({
+  page,
+  request,
+}) => {
+  const index = await request.get(productionURL + '/search-index.json');
+  const entries: { kind: string; url: string; title: string }[] =
+    await index.json();
+  const cards = new Set<string>();
+  for (const item of entries.filter((entry) => entry.kind === '项目')) {
+    await page.goto(productionURL + item.url);
+    const card = await page
+      .locator('meta[property="og:image"]')
+      .getAttribute('content');
+    const path = new URL(card!).pathname;
+    expect(cards.has(path)).toBe(false);
+    cards.add(path);
+    const png = await (await request.get(productionURL + path)).body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+    await expect(page.locator('.case-facts a').first()).toHaveAttribute(
+      'href',
+      /^https:\/\/github\.com\//,
+    );
+  }
+  expect(cards.size).toBeGreaterThan(0);
+});

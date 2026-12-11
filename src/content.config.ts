@@ -90,7 +90,7 @@ const projects = defineCollection({
     stack: tags,
     repo: z.string().trim().min(1),
     demo: optionalUrl,
-    motif: z.enum(['memory', 'orchestration', 'music']),
+    motif: z.enum(['robot', 'memory', 'orchestration', 'music']),
     status: z.enum(['active', 'maintained', 'archived']).default('active'),
     period: z.string().trim().min(1),
     order: z.number().int().min(1),

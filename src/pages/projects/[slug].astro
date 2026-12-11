@@ -3,7 +3,9 @@ import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Chapter from '../../components/Chapter.astro';
 import Icon from '../../components/Icon.astro';
-import ProjectMotif from '../../components/ProjectMotif.astro';
+import GestureVolume from '../../components/GestureVolume.astro';
+import TokenExample from '../../components/TokenExample.astro';
+import InterventionReplay from '../../components/InterventionReplay.astro';
 import { demoteHeadingsHtml } from '../../lib/posts';
 import {
   getProjects,
@@ -54,13 +56,18 @@ const topDepth = contents.reduce(
   3,
 );
 const focusByMotif: Record<ProjectEntry['data']['motif'], string> = {
+  robot: '52% 40%',
   memory: '48% 38%',
   orchestration: '26% 48%',
   music: '68% 42%',
 };
 ---
 
-<BaseLayout title={data.title} description={data.summary}>
+<BaseLayout
+  title={data.title}
+  description={data.summary}
+  image={{ path: `/project-cards/${project.id}.png`, alt: data.title }}
+>
   <main id="main" class="case-page">
     <Chapter short focus={focusByMotif[data.motif]}>
       <div class="case-header">
@@ -80,14 +87,6 @@ const focusByMotif: Record<ProjectEntry['data']['motif'], string> = {
       <div class="case-grid">
         <aside class="case-rail">
           <dl class="case-facts">
-            <div>
-              <dt>状态</dt>
-              <dd>{projectStatusLabels[data.status]}</dd>
-            </div>
-            <div>
-              <dt>时间</dt>
-              <dd>{data.period}</dd>
-            </div>
             {data.stack.length > 0 && (
               <div>
                 <dt>技术栈</dt>
@@ -149,10 +148,9 @@ const focusByMotif: Record<ProjectEntry['data']['motif'], string> = {
         </aside>
 
         <div class="case-main">
-          <figure class:list={['case-plate', data.motif]} aria-hidden="true">
-            <ProjectMotif motif={data.motif} />
-          </figure>
-
+          {project.id === 'hg-rlt' && <InterventionReplay />}
+          {project.id === 'openmem' && <TokenExample />}
+          {project.id === 'musicbaros' && <GestureVolume />}
           {data.highlights.length > 0 && (
             <ul class="case-highlights" aria-label="项目要点">
               {data.highlights.map((item) => (
@@ -349,22 +347,6 @@ const focusByMotif: Record<ProjectEntry['data']['motif'], string> = {
     padding-top: 20px;
     border-top: 1px solid var(--rule);
   }
-  .case-plate {
-    margin: 0 0 36px;
-    --print: #15252a;
-    --ink-line: #93b0a8;
-  }
-  .case-plate.orchestration {
-    --print: #211f1a;
-    --ink-line: var(--gold);
-  }
-  .case-plate.music {
-    --print: #162130;
-    --ink-line: #97abc5;
-  }
-  .case-plate :global(.project-visual svg) {
-    height: clamp(150px, 18vw, 240px);
-  }
   .case-highlights {
     list-style: none;
     margin: 0 0 36px;
@@ -415,21 +397,33 @@ const focusByMotif: Record<ProjectEntry['data']['motif'], string> = {
     }
     .case-rail {
       position: static;
-      order: -1;
       width: 100%;
-      padding: 18px 20px;
-      border-left: 1px solid var(--gold);
-      background: var(--ink-raised);
     }
     .case-facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      border-top: 0;
-      padding-top: 0;
-      margin-bottom: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 12px 24px;
+      flex-wrap: wrap;
+      padding: 14px 0;
+      margin: 0;
+      border-bottom: 1px solid var(--rule);
+    }
+    .case-facts div:has(.case-stack) {
+      flex: 1 1 55%;
+    }
+    .case-facts dt {
+      display: none;
+    }
+    .case-stack {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 4px 12px;
     }
     .case-toc {
-      margin-top: 16px;
-      padding-top: 16px;
+      display: none;
+    }
+    .case-main {
+      width: 100%;
     }
   }
 </style>

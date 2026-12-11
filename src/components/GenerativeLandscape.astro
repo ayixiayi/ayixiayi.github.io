@@ -4,63 +4,140 @@ import Icon from './Icon.astro';
 ---
 
 <generative-landscape data-seed={DEFAULT_SEED} data-state="poster">
-  <div
-    class="landscape-surface"
-    role="img"
-    aria-label="青灰色山谷与远处的金色宫殿"
-  >
-    <div class="landscape-layer">
+  <div class="easel">
+    <div class="landscape-surface">
+      <div
+        class="landscape-layer"
+        role="img"
+        aria-label="用 Canvas 绘制的山谷与远处的金色宫殿"
+      >
+        <img
+          data-art-fallback
+          src="/images/landscape.webp"
+          alt=""
+          width="1600"
+          height="1000"
+          fetchpriority="high"
+        />
+        <div data-canvas-host aria-hidden="true"></div>
+      </div>
       <img
-        data-art-fallback
-        src="/images/landscape.webp"
-        alt=""
-        width="1600"
-        height="1000"
-        fetchpriority="high"
+        class="original"
+        src="/images/soria-moria-1920.webp"
+        srcset="/images/soria-moria-960.webp 960w, /images/soria-moria-1920.webp 1920w"
+        sizes="(max-width: 900px) 100vw, 60vw"
+        alt="基特尔森原画，旅人站在山坡上望向金色的宫殿。"
+        width="1920"
+        height="1261"
       />
-      <div data-canvas-host aria-hidden="true"></div>
+      <div class="split" aria-hidden="true">
+        <span>‹　›</span>
+      </div>
+      <input
+        type="range"
+        class="divider"
+        min="0"
+        max="100"
+        value="52"
+        aria-label="原画所占比例"
+        hidden
+      />
+      <span class="art-progress" aria-hidden="true">
+        <span data-art-progress></span>
+      </span>
     </div>
-    <div class="landscape-glaze" aria-hidden="true"></div>
+    <div class="views" hidden>
+      <button type="button" data-view="100">
+        看原画
+      </button>
+      <button type="button" data-view="52">
+        拖动对照
+      </button>
+      <button type="button" data-view="0">
+        看生成图
+      </button>
+    </div>
   </div>
   <div class="landscape-caption">
-    <span class="art-progress" aria-hidden="true">
-      <span data-art-progress></span>
-    </span>
-    <div class="label-details">
-      <p class="label-title">远方的宫殿</p>
-      <p class="label-medium">Canvas 2D · 噪声与笔触</p>
-    </div>
+    <p class="kicker" lang="en">
+      Soria Moria <span>/</span> 1900
+    </p>
+    <h1>远方的宫殿</h1>
+    <p>
+      基特尔森把旅人画得很近，宫殿只在山脊上露出一线金色。拿掉旅人，光靠山的远近和雾的浓淡，还能看出这段距离吗？
+    </p>
+    <p>
+      拖动分界线，对照左侧的原画和右侧由 Canvas 2D 绘制的山谷。输入 1 到 999999
+      之间的整数可以重画。
+    </p>
+    <form data-actions hidden>
+      <label for="seed">种子</label>
+      <input
+        id="seed"
+        name="seed"
+        type="number"
+        inputmode="numeric"
+        value={DEFAULT_SEED}
+        required
+        min="1"
+        max="999999"
+        step="1"
+      />
+      <button class="paint" type="submit">
+        绘制
+      </button>
+      <button type="button" data-random hidden aria-label="重新生成图像">
+        <Icon name="shuffle" size={16} /> 随机
+      </button>
+    </form>
     <div class="label-controls">
       <span data-art-status class="art-status" role="status">
         seed {DEFAULT_SEED}
       </span>
-      <div class="label-actions" data-actions hidden>
-        <button type="button" data-random hidden aria-label="重新生成图像">
-          <Icon name="shuffle" size={15} /> 重新生成
-        </button>
+      <div class="label-actions" hidden>
         <button
           type="button"
           data-copy
           aria-label="复制这幅画的链接"
-          title="复制这幅画的链接"
+          title="复制生成图链接"
         >
           <Icon name="link" size={15} />
-          <span>复制链接</span>
+          复制链接
         </button>
         <button
           type="button"
           data-download
           aria-label="下载这幅画"
-          title="下载这幅画"
+          title="下载生成图"
         >
           <Icon name="download" size={15} />
-          <span>下载</span>
+          下载
         </button>
       </div>
     </div>
+    <div class="art-sources">
+      <a
+        href="https://www.nasjonalmuseet.no/en/collection/object/NG.M.00546"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        原画馆藏 <Icon name="external" size={14} />
+      </a>
+      <a
+        href="https://github.com/ayixiayi/ayixiayi.github.io/blob/main/src/art/landscape.ts"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        绘图源码 <Icon name="external" size={14} />
+      </a>
+    </div>
   </div>
 </generative-landscape>
-
+<noscript>
+  <p>
+    程序生成的默认构图与原画并列展示。启用 JavaScript 可以更换种子、拖动对照。
+  </p>
+</noscript>
 <script>
   import type { LandscapeHandle } from '../art/landscape';
 
@@ -70,7 +147,6 @@ import Icon from './Icon.astro';
     private snapshotUrl?: string;
     private controller?: AbortController;
     private noteTimer = 0;
-    private pointerFrame = 0;
 
     connectedCallback() {
       this.disposed = false;
@@ -90,22 +166,64 @@ import Icon from './Icon.astro';
       const copy = this.querySelector<HTMLButtonElement>('[data-copy]')!;
       const download =
         this.querySelector<HTMLButtonElement>('[data-download]')!;
+      const input = this.querySelector<HTMLInputElement>('#seed')!;
+      const submit = this.querySelector<HTMLButtonElement>('.paint')!;
+      const views = this.querySelector<HTMLElement>('.views')!;
+      const divider = this.querySelector<HTMLInputElement>('.divider')!;
+      const choose = (ratio: number) => {
+        divider.value = String(ratio);
+        divider.setAttribute('aria-valuenow', String(ratio));
+        divider.setAttribute(
+          'aria-valuetext',
+          `原画 ${ratio}%，生成图 ${100 - ratio}%`,
+        );
+        surface.style.setProperty('--split', ratio + '%');
+        for (const button of views.querySelectorAll('button')) {
+          button.setAttribute(
+            'aria-pressed',
+            String(Number(button.dataset.view) === ratio),
+          );
+        }
+      };
+      divider.addEventListener('input', () => choose(divider.valueAsNumber), {
+        signal,
+      });
+      for (const button of views.querySelectorAll('button')) {
+        button.addEventListener(
+          'click',
+          () => choose(Number(button.dataset.view)),
+          { signal },
+        );
+      }
+      divider.hidden =
+        views.hidden =
+        this.querySelector<HTMLElement>('.label-actions')!.hidden =
+          false;
+      choose(52);
       let seed = Number(this.dataset.seed);
       let displayedSeed = seed;
       let fallbackSeed = seed;
       let busy = false;
       let downloading = false;
-      let restoreFocus = false;
+      let restoreFocus: HTMLElement | null = null;
 
       const setBusy = (value: boolean) => {
-        if (value) restoreFocus = document.activeElement === random;
+        if (value) {
+          const active = document.activeElement;
+          restoreFocus =
+            active instanceof HTMLElement && actions.contains(active)
+              ? active
+              : null;
+        }
+        input.disabled = submit.disabled = value;
+        input.value = String(value ? seed : displayedSeed);
         busy = value;
         random.disabled = value;
         copy.disabled = value;
         download.disabled = value;
         surface.setAttribute('aria-busy', String(value));
         if (!value && restoreFocus && document.activeElement === document.body)
-          random.focus({ preventScroll: true });
+          restoreFocus.focus({ preventScroll: true });
       };
 
       // The finished painting stays underneath while the next one is laid over it.
@@ -229,7 +347,7 @@ import Icon from './Icon.astro';
         'click',
         async () => {
           if (busy) return;
-          const url = new URL('/', location.origin);
+          const url = new URL('/plates/', location.origin);
           url.searchParams.set('seed', String(displayedSeed));
           try {
             await navigator.clipboard.writeText(url.href);
@@ -288,6 +406,7 @@ import Icon from './Icon.astro';
         'click',
         () => {
           if (busy) return;
+          choose(0);
           seed =
             ((seed + (crypto.getRandomValues(new Uint32Array(1))[0] % 999998)) %
               999999) +
@@ -297,36 +416,17 @@ import Icon from './Icon.astro';
         { signal },
       );
 
-      // A soft gallery light follows the pointer across the canvas.
-      if (
-        matchMedia(
-          '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
-        ).matches
-      ) {
-        surface.addEventListener(
-          'pointermove',
-          (event) => {
-            if (this.pointerFrame) return;
-            const { clientX, clientY } = event;
-            this.pointerFrame = requestAnimationFrame(() => {
-              this.pointerFrame = 0;
-              if (this.disposed) return;
-              const box = surface.getBoundingClientRect();
-              if (!box.width || !box.height) return;
-              surface.style.setProperty(
-                '--light-x',
-                `${(((clientX - box.left) / box.width) * 100).toFixed(1)}%`,
-              );
-              surface.style.setProperty(
-                '--light-y',
-                `${(((clientY - box.top) / box.height) * 100).toFixed(1)}%`,
-              );
-            });
-          },
-          { signal },
-        );
-      }
-
+      actions.addEventListener(
+        'submit',
+        (event) => {
+          event.preventDefault();
+          if (busy || !input.reportValidity()) return;
+          seed = input.valueAsNumber;
+          choose(0);
+          void render();
+        },
+        { signal },
+      );
       const requestedSeed = Number(
         new URLSearchParams(location.search).get('seed'),
       );
@@ -335,6 +435,7 @@ import Icon from './Icon.astro';
         requestedSeed >= 1 &&
         requestedSeed <= 999999
       ) {
+        choose(0);
         seed = requestedSeed;
         void render();
       }
@@ -346,10 +447,6 @@ import Icon from './Icon.astro';
       this.controller = undefined;
       window.clearTimeout(this.noteTimer);
       this.noteTimer = 0;
-      if (this.pointerFrame) {
-        cancelAnimationFrame(this.pointerFrame);
-        this.pointerFrame = 0;
-      }
       this.renderer?.remove();
       this.renderer = undefined;
       if (this.snapshotUrl) {
@@ -362,3 +459,253 @@ import Icon from './Icon.astro';
   if (!customElements.get('generative-landscape'))
     customElements.define('generative-landscape', GenerativeLandscape);
 </script>
+
+<style>
+  generative-landscape {
+    display: grid;
+    grid-template-columns: minmax(0, 1.9fr) minmax(302px, 1fr);
+    gap: clamp(32px, 4vw, 72px);
+    align-items: center;
+    margin-bottom: clamp(48px, 6vw, 94px);
+  }
+  .landscape-surface {
+    position: relative;
+    aspect-ratio: 8 / 5;
+    background: #24323b;
+    --split: 52%;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .landscape-layer,
+  .landscape-surface img,
+  [data-canvas-host],
+  [data-canvas-host] :global(canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 50%;
+  }
+  [data-canvas-host] {
+    opacity: 0;
+  }
+  [data-state='ready'] [data-canvas-host] {
+    opacity: 1;
+    transition: opacity 0.4s ease;
+  }
+  .original {
+    clip-path: inset(0 calc(100% - var(--split)) 0 0);
+  }
+  .split {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--split);
+    width: 1px;
+    background: var(--snow);
+    pointer-events: none;
+    box-shadow: 0 0 8px #0005;
+  }
+  .split span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--snow);
+    color: var(--ink);
+    font: 16px/1 var(--font-sans);
+    box-shadow: 0 1px 8px #0004;
+  }
+  .divider {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .landscape-surface:has(:focus-visible) {
+    outline: 2px solid var(--gold);
+    outline-offset: 4px;
+  }
+  .landscape-surface:has(.divider[hidden]) {
+    aspect-ratio: auto;
+    display: grid;
+    gap: 16px;
+  }
+  .landscape-surface:has(.divider[hidden]) :is(.original, .landscape-layer) {
+    position: relative;
+    height: auto;
+    clip-path: none;
+    aspect-ratio: 8/5;
+    order: 1;
+  }
+  .landscape-surface:has(.divider[hidden]) .original {
+    order: 0;
+  }
+  .landscape-surface:has(.divider[hidden]) .split,
+  .landscape-surface:has(
+      .divider[aria-valuenow='0'],
+      .divider[aria-valuenow='100']
+    )
+    .split {
+    display: none;
+  }
+  .views,
+  .art-sources,
+  .label-controls,
+  .label-actions,
+  button,
+  .art-sources a {
+    display: flex;
+    align-items: center;
+  }
+  .views,
+  .label-controls {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  button {
+    gap: 7px;
+    min-height: 42px;
+    padding: 0;
+    color: var(--fog);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  button:hover,
+  button[aria-pressed='true'],
+  .art-sources a:hover {
+    color: var(--gold);
+  }
+  .views {
+    padding-top: 5px;
+  }
+  .views button {
+    font-size: 13px;
+  }
+  .kicker {
+    font: 12px/1.5 var(--font-mono);
+    letter-spacing: 0.08em;
+    color: var(--gold);
+  }
+  .kicker span {
+    margin: 0 6px;
+  }
+  h1 {
+    font: 400 clamp(34px, 3.3vw, 54px)/1.3 var(--font-display-cjk);
+    color: var(--snow);
+    margin: 10px 0 22px;
+  }
+  p:not(.kicker) {
+    font-size: 15px;
+    line-height: 1.9;
+    margin: 12px 0;
+  }
+  form {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: 26px 0 6px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+  }
+  label {
+    font-size: 14px;
+  }
+  #seed {
+    font: 15px var(--font-mono);
+    width: 80px;
+    flex: 1;
+    min-width: 0;
+    color: var(--snow);
+    border: 1px solid var(--rule-strong);
+    background: transparent;
+    padding: 10px;
+  }
+  .paint {
+    padding: 0 16px;
+    background: var(--gold);
+    color: var(--ink);
+  }
+  .paint:hover {
+    color: var(--ink);
+    background: var(--snow);
+  }
+  .art-status {
+    font: 12px var(--font-mono);
+    color: var(--mist);
+    overflow-wrap: anywhere;
+  }
+  .label-actions {
+    gap: 16px;
+  }
+  .label-actions button {
+    font-size: 13px;
+  }
+  .art-sources {
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    margin-top: 12px;
+    gap: 22px;
+  }
+  .art-sources a {
+    font-size: 13px;
+    color: var(--mist);
+    gap: 6px;
+  }
+  .art-progress {
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    opacity: 0;
+  }
+  [data-state='painting'] .art-progress {
+    opacity: 1;
+  }
+  [data-art-progress] {
+    display: block;
+    height: 100%;
+    background: var(--gold);
+    transform-origin: left;
+  }
+  @media (max-width: 900px) {
+    generative-landscape {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .landscape-caption {
+      display: contents;
+    }
+    .kicker,
+    h1 {
+      order: -1;
+      margin: 0;
+    }
+    h1 {
+      margin-top: -12px;
+    }
+    form,
+    .art-sources,
+    p:not(.kicker) {
+      margin: 0;
+    }
+    .label-controls {
+      margin-top: -14px;
+    }
+    form {
+      gap: 10px;
+    }
+    .label-actions {
+      gap: 10px;
+    }
+  }
+</style>

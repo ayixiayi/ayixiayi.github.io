@@ -10,17 +10,17 @@ const args = process.argv.slice(2);
 const platesOnly = args.includes('--plates');
 const posterOnly = args.includes('--poster-only');
 const baseUrlArg = args.find((arg) => !arg.startsWith('--'));
-const baseUrl = new URL('/', baseUrlArg ?? 'http://127.0.0.1:4321');
+const baseUrl = new URL('/plates/', baseUrlArg ?? 'http://127.0.0.1:4321');
 
 const platesJsonUrl = new URL('../src/data/plates.json', import.meta.url);
 const plates = JSON.parse(await readFile(platesJsonUrl, 'utf8'));
 
 /**
- * Navigate to `/?seed=<seed>`, wait for the generative canvas to finish, and
+ * Navigate to `/plates/?seed=<seed>`, wait for the generative canvas to finish, and
  * return the encoded WebP buffer (and optional 1200x630 JPEG OG crop).
  */
 async function renderSeed(page, seed, { includeOgCrop = false } = {}) {
-  const target = new URL('/', baseUrl);
+  const target = new URL(baseUrl);
   target.searchParams.set('seed', String(seed));
   const response = await page.goto(target.href);
   if (!response?.ok()) {
@@ -31,18 +31,31 @@ async function renderSeed(page, seed, { includeOgCrop = false } = {}) {
   await page.locator('generative-landscape[data-state="ready"]').waitFor({
     timeout: 30000,
   });
-  const image = await page
-    .locator('canvas')
-    .evaluate((canvas) => canvas.toDataURL('image/webp', 0.9));
+  const image = await page.locator('canvas').evaluate((canvas) => {
+    const thumbnail = document.createElement('canvas');
+    thumbnail.width = 960;
+    thumbnail.height = 600;
+    const context = thumbnail.getContext('2d');
+    if (!context) throw new Error('Unable to paint the gallery thumbnail.');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(canvas, 0, 0, thumbnail.width, thumbnail.height);
+    return thumbnail.toDataURL('image/webp', 0.82);
+  });
   if (!image.startsWith('data:image/webp;base64,')) {
     throw new Error(
       `The browser did not encode a WebP image for seed ${seed}.`,
     );
   }
-  const webp = Buffer.from(image.split(',')[1], 'base64');
+  const thumbnail = Buffer.from(image.split(',')[1], 'base64');
 
-  let ogJpeg;
+  let webp, ogJpeg;
   if (includeOgCrop) {
+    const full = await page
+      .locator('canvas')
+      .evaluate((canvas) => canvas.toDataURL('image/webp', 0.82));
+    if (!full.startsWith('data:image/webp;base64,'))
+      throw new Error('Unable to encode the full poster.');
+    webp = Buffer.from(full.split(',')[1], 'base64');
     // Share cards for articles are laid over this 1200 × 630 crop of the same painting.
     const card = await page.locator('canvas').evaluate((canvas) => {
       const crop = document.createElement('canvas');
@@ -60,7 +73,7 @@ async function renderSeed(page, seed, { includeOgCrop = false } = {}) {
     ogJpeg = Buffer.from(card.split(',')[1], 'base64');
   }
 
-  return { webp, ogJpeg };
+  return { thumbnail, webp, ogJpeg };
 }
 
 const browser = await chromium.launch();
@@ -72,7 +85,7 @@ try {
   await mkdir(imagesDir, { recursive: true });
 
   let defaultSeed;
-  let defaultWebp;
+  let defaultThumbnail;
 
   if (!platesOnly) {
     const initialResponse = await page.goto(baseUrl.href);
@@ -85,12 +98,12 @@ try {
       .locator('generative-landscape')
       .getAttribute('data-seed');
     if (!defaultSeed) {
-      throw new Error('The homepage does not declare a default seed.');
+      throw new Error('The gallery does not declare a default seed.');
     }
-    const { webp, ogJpeg } = await renderSeed(page, defaultSeed, {
+    const { thumbnail, webp, ogJpeg } = await renderSeed(page, defaultSeed, {
       includeOgCrop: true,
     });
-    defaultWebp = webp;
+    defaultThumbnail = thumbnail;
     await writeFile(new URL('landscape.webp', imagesDir), webp);
     console.log(
       `Rendered public/images/landscape.webp (seed ${defaultSeed}, ${webp.length} bytes)`,
@@ -112,9 +125,9 @@ try {
         );
       }
       const bytes =
-        defaultWebp && String(seed) === String(defaultSeed)
-          ? defaultWebp
-          : (await renderSeed(page, seed)).webp;
+        defaultThumbnail && String(seed) === String(defaultSeed)
+          ? defaultThumbnail
+          : (await renderSeed(page, seed)).thumbnail;
       const filename = `seed-${seed}.webp`;
       await writeFile(new URL(filename, platesDir), bytes);
       console.log(

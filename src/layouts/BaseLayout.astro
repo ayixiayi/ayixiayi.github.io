@@ -40,7 +40,7 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#0b1012" />
+    <meta name="theme-color" content="#10161b" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -84,6 +84,7 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
                 { "href_matches": "/*" },
                 { "not": { "href_matches": "/admin/*" } },
                 { "not": { "href_matches": "/og/*" } },
+                { "not": { "selector_matches": ".plate-card a" } },
                 { "not": { "href_matches": "/rss.xml" } },
                 { "not": { "href_matches": "/search-index.json" } },
                 { "not": { "selector_matches": "[download]" } }
@@ -104,10 +105,20 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
     </a>
     <header class="site-header" data-header>
       <a href="/" class="wordmark" aria-label="ayixiayi 首页">
-        ayixiayi
-        <span class="signature-dot" aria-hidden="true">
-          .
-        </span>
+        <svg
+          viewBox="0 0 32 32"
+          width="30"
+          height="30"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M6 4h20l2 2v20l-2 2H6l-2-2V6zM7 7v18h18V7z"
+          />
+          <path d="M11 12h10v2H11zM11 18h10v2H11z" />
+        </svg>
+        <span>ayixiayi</span>
       </a>
       <nav class="nav-links" aria-label="主导航">
         {navigation.map(({ href, label }) => (
@@ -125,10 +136,16 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
     </header>
     <slot />
     <footer class="site-footer">
-      <div class="footer-mark" aria-hidden="true"></div>
       <div class="footer-row">
         <p class="copyright">© {beijingYear} ayixiayi</p>
         <div class="footer-links">
+          <a
+            href="https://github.com/ayixiayi/ayixiayi.github.io"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            本站源码 <Icon name="external" size={14} />
+          </a>
           <a href={site.github} target="_blank" rel="noopener noreferrer">
             GitHub <Icon name="external" size={14} />
           </a>
@@ -149,9 +166,14 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
         let frame = 0;
         let limit = 8;
         const measure = () => {
-          limit = stage
-            ? stage.offsetTop + stage.offsetHeight * 0.55 - header.offsetHeight
-            : 8;
+          // The foreground of the cover gets brighter as the navigation scrolls over it.
+          limit = stage?.classList.contains('hero')
+            ? 32
+            : stage
+              ? stage.offsetTop +
+                stage.offsetHeight * 0.55 -
+                header.offsetHeight
+              : 8;
         };
         const update = () => {
           frame = 0;

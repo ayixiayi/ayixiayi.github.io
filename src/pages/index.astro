@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import GenerativeLandscape from '../components/GenerativeLandscape.astro';
 import ProjectList from '../components/ProjectList.astro';
 import NowPlate from '../components/NowPlate.astro';
 import Icon from '../components/Icon.astro';
@@ -18,60 +17,81 @@ const [allPosts, featuredProjects] = await Promise.all([
   getFeaturedProjects(),
 ]);
 const posts = allPosts.slice(0, 3);
-const latest = posts[0];
+
 const now = getNowData();
 ---
 
 <BaseLayout title={site.name}>
+  <script is:inline>
+    // Keep pre-redesign links to individual prints working.
+    const requestedPrint = Number(
+      new URLSearchParams(location.search).get('seed'),
+    );
+    if (
+      Number.isInteger(requestedPrint) &&
+      requestedPrint >= 1 &&
+      requestedPrint <= 999999
+    )
+      location.replace('/plates/?seed=' + requestedPrint);
+  </script>
   <main id="main">
     <section class="hero" aria-labelledby="intro-title">
+      <div class="hero-art">
+        <img
+          src="/images/soria-moria-1920.webp"
+          srcset="/images/soria-moria-960.webp 960w, /images/soria-moria-1920.webp 1920w"
+          sizes="(max-width: 740px) 115vw, 76vw"
+          alt="旅人拄杖站在山坡上，隔着雾望向山脊上发光的宫殿。"
+          width="1920"
+          height="1261"
+          fetchpriority="high"
+        />
+      </div>
       <div class="hero-copy">
-        <p class="hero-subtitle">SJTU 自动化 · {site.grade.en}</p>
+        <p class="hero-subtitle">
+          SJTU 自动化 <span> / </span> {site.grade.en}
+        </p>
         <h1 id="intro-title" class="hero-title">
-          <span class="sr-only">ayixiayi</span>
-          <span class="hero-letters" aria-hidden="true">
-            {[...'ayixiayi'].map((letter, index) => (
-              <span style={`--i: ${index}`}>{letter}</span>
-            ))}
-            <span class="signature-dot">.</span>
-          </span>
+          ayixiayi<span class="signature-dot">.</span>
         </h1>
-        <p class="hero-description">兴趣导向型开发者</p>
+        <p class="hero-description">
+          我研究机器人如何从人的纠正中学习，
+          <br />
+          也写自己每天用的工具。
+        </p>
         <div class="hero-actions">
           <a href="#projects-title" class="hero-primary">
-            浏览项目 <Icon name="arrow" size={16} />
+            浏览项目 <Icon name="arrow" size={18} />
           </a>
-          {latest && (
-            <a
-              href={postUrl(latest.id)}
-              class="hero-latest"
-              aria-label={`读最新文章：${latest.data.title}`}
-            >
-              <span class="latest-meta">
-                最新文章{' '}
-                <time datetime={latest.data.pubDate.toISOString()}>
-                  {formatDate(latest.data.pubDate)}
-                </time>
-              </span>
-              <span class="latest-title">
-                {latest.data.title} <Icon name="arrow" size={16} />
-              </span>
-            </a>
-          )}
+          <a
+            href={site.github}
+            class="hero-github"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub <Icon name="external" size={16} />
+          </a>
         </div>
       </div>
-      <GenerativeLandscape />
+      <a class="art-credit" href="/plates/">
+        <span lang="en">
+          <i>Soria Moria</i> <span>·</span> Theodor Kittelsen, 1900
+        </span>
+        <span class="study-link">
+          <Icon name="compare" size={17} /> 原画与代码{' '}
+          <Icon name="arrow" size={16} />
+        </span>
+      </a>
     </section>
-
     <div class="catalogue">
       <section class="plate" aria-labelledby="projects-title">
         <header class="plate-head" data-reveal>
-          <span class="plate-no" aria-hidden="true">
-            I
-          </span>
           <h2 id="projects-title" tabindex="-1">
             项目
           </h2>
+          <span class="section-note" lang="en">
+            Selected work
+          </span>
           <a href="/projects/" class="plate-link">
             全部项目 <Icon name="arrow" size={16} />
           </a>
@@ -81,10 +101,10 @@ const now = getNowData();
 
       <section class="plate" aria-labelledby="writing-title">
         <header class="plate-head" data-reveal>
-          <span class="plate-no" aria-hidden="true">
-            II
-          </span>
           <h2 id="writing-title">博客</h2>
+          <span class="section-note" lang="en">
+            Writing
+          </span>
           <a href="/blog/" class="plate-link">
             全部文章 <Icon name="arrow" size={16} />
           </a>
@@ -94,6 +114,9 @@ const now = getNowData();
             <a
               class="post-row"
               href={postUrl(post.id)}
+              aria-label={
+                index === 0 ? `读最新文章：${post.data.title}` : undefined
+              }
               data-reveal
               style={`--reveal-delay: ${index * 90}ms`}
             >

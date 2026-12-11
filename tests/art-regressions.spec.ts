@@ -22,7 +22,7 @@ test('a failed seed request shares and downloads the displayed poster', async ({
   page,
 }) => {
   await page.route(/\/landscape[.-].*\.js$/, (route) => route.abort());
-  await page.goto('/?seed=1971');
+  await page.goto('/plates/?seed=1971');
   const art = page.locator('generative-landscape');
   await expect(art).toHaveAttribute('data-state', 'error');
   const defaultSeed = await art.getAttribute('data-seed');
@@ -30,7 +30,7 @@ test('a failed seed request shares and downloads the displayed poster', async ({
   await page.locator('[data-copy]').click();
   await expect(page.locator('html')).toHaveAttribute(
     'data-art-copied',
-    new URL(`/?seed=${defaultSeed}`, page.url()).href,
+    new URL(`/plates/?seed=${defaultSeed}`, page.url()).href,
   );
   await page.locator('[data-download]').click();
   const download = JSON.parse(
@@ -47,7 +47,7 @@ for (const snapshotAvailable of [true, false]) {
   test(`failed regeneration preserves the ${snapshotAvailable ? 'previous painting' : 'poster when snapshot encoding fails'}`, async ({
     page,
   }) => {
-    await page.goto('/?seed=1971');
+    await page.goto('/plates/?seed=1971');
     const art = page.locator('generative-landscape');
     await expect(art).toHaveAttribute('data-state', 'ready', {
       timeout: 20000,
@@ -82,7 +82,7 @@ for (const snapshotAvailable of [true, false]) {
     await page.locator('[data-copy]').click();
     await expect(page.locator('html')).toHaveAttribute(
       'data-art-copied',
-      new URL(`/?seed=${displayedSeed}`, page.url()).href,
+      new URL(`/plates/?seed=${displayedSeed}`, page.url()).href,
     );
     await page.locator('[data-download]').click();
     const download = JSON.parse(
@@ -108,7 +108,7 @@ test('copy cannot replace the generation status while the engine loads', async (
     await route.abort();
   });
   try {
-    await page.goto('/');
+    await page.goto('/plates/');
     await captureArtActions(page);
     await page.locator('[data-random]').click();
     await expect(page.locator('[data-copy]')).toBeDisabled();
@@ -134,7 +134,7 @@ test('the same seed is pixel-identical across different drawing frame budgets', 
     if (/\/landscape[.-].*\.js$/.test(request.url()))
       modules.push(request.url());
   });
-  await page.goto('/?seed=1847');
+  await page.goto('/plates/?seed=1847');
   await expect(page.locator('generative-landscape')).toHaveAttribute(
     'data-state',
     'ready',

@@ -1,6 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Chapter from '../components/Chapter.astro';
+import GenerativeLandscape from '../components/GenerativeLandscape.astro';
 import { getPlates } from '../lib/projects';
 
 const plates = getPlates();
@@ -8,14 +8,17 @@ const plates = getPlates();
 
 <BaseLayout
   title="画册"
-  description="六幅精选程序生成山谷与远景宫殿构图，可按种子编号重新绘制或下载。"
+  description="拖动对照基特尔森的《远方的宫殿》和 Canvas 2D 生成的风景，输入种子绘制、分享与下载。"
 >
   <main id="main" class="plates-page">
-    <Chapter numeral="III" focus="50% 40%">
-      <h1>画册</h1>
-      <p>同一套算法，不同的种子。点开任意一幅，在首页继续「重新生成」。</p>
-    </Chapter>
     <div class="container">
+      <GenerativeLandscape />
+      <header class="plate-head">
+        <h2>画册</h2>
+        <span class="section-note" lang="en">
+          Studies
+        </span>
+      </header>
       <ol class="plates-grid" aria-label="精选生成图录">
         {plates.map((plate, index) => (
           <li
@@ -23,17 +26,16 @@ const plates = getPlates();
             data-reveal
             style={`--reveal-delay: ${Math.min(index, 4) * 70}ms`}
           >
-            <a href={plate.isDefault ? '/' : `/?seed=${plate.seed}`}>
+            <a href={`/plates/?seed=${plate.seed}`}>
               <div class="plate-mat">
                 <div class="plate-window">
                   <img
                     src={plate.image}
                     alt=""
-                    width="1200"
-                    height="750"
-                    fetchpriority={index === 0 ? 'high' : undefined}
-                    loading={index === 0 ? undefined : 'lazy'}
-                    decoding={index === 0 ? undefined : 'async'}
+                    width="960"
+                    height="600"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </div>
@@ -60,15 +62,14 @@ const plates = getPlates();
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: clamp(36px, 4vw, 60px) clamp(20px, 3vw, 44px);
   }
-  .plate-card:first-child {
-    grid-column: span 2;
-    grid-row: span 2;
+  .plates-page {
+    padding-top: clamp(94px, 9vw, 138px);
   }
   .plate-card a {
     display: block;
   }
   .plate-mat {
-    padding: clamp(10px, 1.1vw, 16px);
+    padding: 0;
     background: var(--ink-soft);
     border: 1px solid var(--rule);
     box-shadow: 0 24px 50px -34px rgb(0 0 0 / 80%);
@@ -107,9 +108,6 @@ const plates = getPlates();
     font: 400 19px / 1.4 var(--font-display-cjk);
     color: var(--snow);
   }
-  .plate-card:first-child .plate-title {
-    font-size: 26px;
-  }
   .plate-seed {
     display: inline-flex;
     align-items: center;
@@ -133,10 +131,6 @@ const plates = getPlates();
   @media (max-width: 1080px) {
     .plates-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .plate-card:first-child {
-      grid-column: 1 / -1;
-      grid-row: auto;
     }
   }
   @media (max-width: 640px) {

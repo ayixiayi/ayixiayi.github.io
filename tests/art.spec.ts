@@ -5,7 +5,7 @@ test('seed changes composition rather than only the surface texture', async ({
 }) => {
   const centers: number[] = [];
   for (const seed of [2020, 1971]) {
-    await page.goto(`/?seed=${seed}`);
+    await page.goto(`/plates/?seed=${seed}`);
     await expect(page.locator('generative-landscape')).toHaveAttribute(
       'data-state',
       'ready',
@@ -38,9 +38,9 @@ test('seed changes composition rather than only the surface texture', async ({
   expect(Math.abs(centers[0] - centers[1])).toBeGreaterThan(130);
 });
 
-test('the palace stays inside the narrow homepage crop', async ({ page }) => {
+test('the palace stays inside the narrow gallery crop', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto('/?seed=1847');
+  await page.goto('/plates/?seed=1847');
   await expect(page.locator('generative-landscape')).toHaveAttribute(
     'data-state',
     'ready',
@@ -84,25 +84,25 @@ test('the palace stays inside the narrow homepage crop', async ({ page }) => {
   expect(bounds.right).toBeLessThan(bounds.width - 8);
 });
 
-test('homepage seed URLs reproduce the same image', async ({ page }) => {
+test('gallery seed URLs reproduce the same image', async ({ page }) => {
   const pixels = () =>
     page
       .locator('canvas')
       .evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
-  await page.goto('/?seed=1847');
+  await page.goto('/plates/?seed=1847');
   await expect(page.locator('generative-landscape')).toHaveAttribute(
     'data-state',
     'ready',
     { timeout: 20000 },
   );
   const first = await pixels();
-  await page.goto('/?seed=2718');
+  await page.goto('/plates/?seed=2718');
   await expect(page.locator('generative-landscape')).toHaveAttribute(
     'data-state',
     'ready',
   );
   expect(await pixels()).not.toBe(first);
-  await page.goto('/?seed=1847');
+  await page.goto('/plates/?seed=1847');
   await expect(page.locator('generative-landscape')).toHaveAttribute(
     'data-state',
     'ready',
@@ -121,7 +121,7 @@ test('random generation changes the seed and preserves keyboard focus', async ({
       },
     });
   });
-  await page.goto('/?seed=1');
+  await page.goto('/plates/?seed=1');
   const art = page.locator('generative-landscape');
   const regenerate = page.getByRole('button', { name: '重新生成图像' });
   await expect(art).toHaveAttribute('data-state', 'ready', { timeout: 20000 });
@@ -138,13 +138,13 @@ test('random generation changes the seed and preserves keyboard focus', async ({
   await expect(search).toBeFocused();
 });
 
-test('the homepage does not load the drawing engine until requested', async ({
+test('the gallery does not load the drawing engine until requested', async ({
   page,
 }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/plates/');
   await expect(page.locator('[data-art-fallback]')).toBeVisible();
   expect(
     await page
@@ -180,7 +180,7 @@ test('the homepage does not load the drawing engine until requested', async ({
 
 test('invalid seed URLs retain the static fallback', async ({ page }) => {
   for (const seed of ['-1', '1000000', '1.5', 'bad']) {
-    await page.goto(`/?seed=${seed}`);
+    await page.goto(`/plates/?seed=${seed}`);
     await expect(
       page.getByRole('button', { name: '重新生成图像' }),
     ).toBeVisible();
@@ -190,4 +190,43 @@ test('invalid seed URLs retain the static fallback', async ({ page }) => {
     );
     await expect(page.locator('canvas')).toHaveCount(0);
   }
+});
+
+test('legacy print addresses reach the same seed in the gallery', async ({
+  page,
+}) => {
+  await page.goto('/?seed=1971');
+  await expect(page).toHaveURL('/plates/?seed=1971');
+  await expect(page.locator('[data-art-status]')).toHaveText('seed 1971', {
+    timeout: 20000,
+  });
+});
+
+test('the cover opens a keyboard-accessible comparison and accepts a custom seed', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.locator('.hero-art img')).toBeVisible();
+  await page.getByRole('link', { name: /原画与代码/ }).click();
+  const slider = page.getByRole('slider', { name: '原画所占比例' });
+  await expect(slider).toHaveValue('52');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('53');
+  await page.getByRole('button', { name: '看原画' }).click();
+  await expect(slider).toHaveValue('100');
+  const seedInput = page.getByRole('spinbutton', { name: '种子' });
+  await seedInput.fill('0');
+  await seedInput.press('Enter');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await seedInput.fill('3489');
+  await seedInput.press('Enter');
+  await expect(page.locator('[data-art-status]')).toHaveText('seed 3489', {
+    timeout: 20000,
+  });
+  await expect(page).toHaveURL('/plates/?seed=3489');
+  await expect(slider).toHaveValue('0');
+  await expect(seedInput).toBeFocused();
+  await page.getByRole('button', { name: '拖动对照' }).click();
+  await expect(slider).toHaveValue('52');
 });

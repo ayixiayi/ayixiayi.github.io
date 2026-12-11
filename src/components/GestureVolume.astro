@@ -1,0 +1,240 @@
+<figure class="gesture" aria-label="手势音量模拟">
+  <figcaption>
+    <span>手势音量</span>
+    静音模拟 · 灵敏度 5
+  </figcaption>
+  <p data-example>
+    手腕移到右侧，停留 10 帧累积半格，再等 10 帧，音量调高一格。
+  </p>
+  <div data-gesture hidden>
+    <div class="zones" aria-hidden="true">
+      <span>左移调低</span>
+      <span>保持</span>
+      <span>右移调高</span>
+    </div>
+    <div class="track">
+      <input
+        type="range"
+        aria-label="手腕位置"
+        min="0"
+        max="100"
+        step="5"
+        value="75"
+      />
+    </div>
+    <p data-rule></p>
+    <div class="readings" role="status" aria-atomic="true">
+      <span>
+        已模拟<strong data-count>0 帧</strong>
+      </span>
+      <span>
+        累积余量<strong data-held>0.00 格</strong>
+      </span>
+      <span>
+        音量变化<strong data-delta>0 格</strong>
+      </span>
+    </div>
+    <div class="controls">
+      <button type="button" data-frames="1">
+        推进 1 帧
+      </button>
+      <button type="button" data-frames="10">
+        推进 10 帧
+      </button>
+      <button type="button" data-reset>
+        重置
+      </button>
+    </div>
+  </div>
+</figure>
+
+<script>
+  for (const demo of document.querySelectorAll<HTMLElement>('[data-gesture]')) {
+    const wrist = demo.querySelector('input')!;
+    const rule = demo.querySelector<HTMLElement>('[data-rule]')!;
+    const count = demo.querySelector<HTMLElement>('[data-count]')!;
+    const held = demo.querySelector<HTMLElement>('[data-held]')!;
+    const delta = demo.querySelector<HTMLElement>('[data-delta]')!;
+    let frames = 0;
+    let remainder = 0;
+    let change = 0;
+
+    // The Android preview mirrors the camera. Work in screen coordinates.
+    const direction = () =>
+      wrist.valueAsNumber < 40 ? -1 : wrist.valueAsNumber > 60 ? 1 : 0;
+    function showPosition() {
+      const side = direction();
+      const effect = side === 1 ? '调高' : side === -1 ? '调低' : '保持';
+      wrist.setAttribute('aria-valuetext', `${wrist.value}%，${effect}`);
+      rule.textContent =
+        side === 0
+          ? '中央 20% 保持音量，余量每帧 × 0.8。'
+          : `每帧 ${side === 1 ? '+' : '−'}0.05 格，满一格才${effect}。`;
+    }
+
+    function advance(n: number) {
+      const side = direction();
+      for (let i = 0; i < n; i++) {
+        remainder = side ? remainder + side * 0.05 : remainder * 0.8;
+        if (Math.abs(remainder) >= 1) {
+          const steps = Math.trunc(remainder);
+          change += steps;
+          remainder -= steps;
+        }
+      }
+      frames += n;
+      count.textContent = `${frames} 帧`;
+      // Round only for display. A residual just below the threshold is
+      // still pending, even if it would round to one complete step.
+      const value = Math.abs(remainder).toFixed(2);
+      const sign = value === '0.00' ? '' : remainder > 0 ? '+' : '−';
+      held.textContent =
+        value === '1.00'
+          ? remainder > 0
+            ? '>0.99 格'
+            : '<−0.99 格'
+          : `${sign}${value} 格`;
+      delta.textContent = `${change > 0 ? '+' : ''}${change} 格`;
+    }
+
+    wrist.addEventListener('input', showPosition);
+    for (const button of demo.querySelectorAll<HTMLButtonElement>(
+      '[data-frames]',
+    )) {
+      button.addEventListener('click', () =>
+        advance(Number(button.dataset.frames)),
+      );
+    }
+    demo.querySelector('[data-reset]')!.addEventListener('click', () => {
+      wrist.value = wrist.defaultValue;
+      change = remainder = frames = 0;
+      showPosition();
+      advance(0);
+    });
+    showPosition();
+    demo.parentElement!.querySelector<HTMLElement>('[data-example]')!.hidden =
+      true;
+    demo.hidden = false;
+  }
+</script>
+
+<style>
+  .gesture {
+    margin: 0 0 32px;
+    padding: 16px clamp(14px, 3vw, 28px);
+    background: var(--ink-raised);
+    border-block: 1px solid var(--rule-strong);
+    color: var(--fog);
+    font: 13px/1.5 var(--font-sans);
+  }
+  figcaption,
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  figcaption {
+    justify-content: space-between;
+    color: var(--mist);
+    margin-bottom: 10px;
+  }
+  figcaption span {
+    color: var(--snow);
+    font: 400 22px/1.4 var(--font-display-cjk);
+  }
+  .zones,
+  .readings {
+    display: grid;
+    text-align: center;
+    color: var(--mist);
+  }
+  .zones {
+    grid-template-columns: 2fr 1fr 2fr;
+    margin-inline: 9px;
+  }
+  .track {
+    position: relative;
+  }
+  .track::before {
+    content: '';
+    position: absolute;
+    inset: 3px 9px;
+    pointer-events: none;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 40%,
+        var(--gold-soft) 40% 60%,
+        transparent 60%
+      ),
+      repeating-linear-gradient(
+          90deg,
+          var(--rule-strong) 0 1px,
+          transparent 1px 5%
+        )
+        center / 100% 10px no-repeat;
+  }
+  input {
+    position: relative;
+    display: block;
+    margin: 0;
+    width: 100%;
+    height: 36px;
+    cursor: ew-resize;
+    appearance: none;
+    background: linear-gradient(var(--mist), var(--mist)) center / 100% 1px
+      no-repeat;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--gold);
+  }
+  input::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--ink);
+    background: var(--gold);
+  }
+  [data-rule] {
+    color: var(--gold);
+    text-align: center;
+  }
+  .readings {
+    grid-template-columns: 1fr 1.2fr 1fr;
+    margin: 14px 0;
+  }
+  .readings span + span {
+    border-left: 1px solid var(--rule);
+  }
+  strong {
+    display: block;
+    font: 400 clamp(15px, 2vw, 19px)/1.5 var(--font-mono);
+    color: var(--snow);
+  }
+  button {
+    min-height: 40px;
+    padding-inline: clamp(8px, 1.5vw, 20px);
+    border: 1px solid var(--rule-strong);
+    color: var(--snow);
+  }
+  [data-frames='10'] {
+    color: var(--gold);
+    border-color: var(--gold-soft);
+  }
+  [data-reset] {
+    margin-left: auto;
+    border-color: transparent;
+    color: var(--fog);
+  }
+  button:hover,
+  button:focus-visible {
+    color: var(--gold);
+    border-color: currentColor;
+  }
+</style>

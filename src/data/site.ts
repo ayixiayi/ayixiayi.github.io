@@ -24,7 +24,7 @@ const grade = standing();
 export const site = {
   name: 'ayixiayi',
   url: 'https://www.ayixiayi.com',
-  description: `SJTU 自动化 · ${grade.en} · 兴趣导向型开发者。`,
+  description: `上海交通大学${grade.zh}学生 ayixiayi 的项目和随笔。机器人学习、编程工具与生成艺术。`,
   github: 'https://github.com/ayixiayi',
   grade,
   comments: {

@@ -8,7 +8,6 @@ type Font = Parameters<typeof satori>[1]['fonts'][number];
 
 const require = createRequire(import.meta.url);
 const file = (path: string) => readFile(require.resolve(path));
-const SECTION_LABEL = 'II · 博客';
 const MAX_TITLE_CHARS = 64;
 
 /**
@@ -98,17 +97,26 @@ const h = (
   },
 });
 
-/** A 1200 × 630 share card: the painting, the post title and its date. */
-export async function shareCard(title: string, meta: string) {
+/** A 1200 × 630 share card: the painting, a title and its caption. */
+export async function shareCard(
+  title: string,
+  meta: string,
+  section = 'II · 博客',
+) {
   const chars = [...title.trim()];
   const displayTitle =
     chars.length > MAX_TITLE_CHARS
       ? `${chars.slice(0, MAX_TITLE_CHARS - 1).join('')}…`
       : chars.join('');
-  const size = chars.length > 40 ? 44 : chars.length > 22 ? 54 : 64;
-  const { fonts, cjk } = await fontsFor(
-    `${displayTitle}${meta}${SECTION_LABEL}`,
-  );
+  const size =
+    chars.length > 40
+      ? 44
+      : chars.length > 22
+        ? 54
+        : chars.length <= 12
+          ? 98
+          : 64;
+  const { fonts, cjk } = await fontsFor(`${displayTitle}${meta}${section}`);
   const displayFamily = fontStack('Instrument Serif', cjk);
   const monoFamily = fontStack('Plex Mono', cjk);
   const card = h(
@@ -163,7 +171,7 @@ export async function shareCard(title: string, meta: string) {
         h(
           'div',
           { fontFamily: monoFamily, fontSize: 18, color: '#8e9ea4' },
-          SECTION_LABEL,
+          section,
         ),
       ),
       h(

@@ -1,0 +1,135 @@
+---
+import { tokens } from '../lib/tokenize';
+import Icon from './Icon.astro';
+const example = '用户偏好中文回答';
+---
+
+<token-example>
+  <header>
+    <label for="memory-text">中文分词</label>
+    <a href="https://github.com/ayixiayi/OpenMem/blob/7751f4103e7251573e8f2db8ea5862bb0ca66059/src/utils/text.ts#L35-L55">
+      对照源码 <Icon name="external" size={14} />
+    </a>
+  </header>
+  <input
+    id="memory-text"
+    value={example}
+    maxlength="64"
+    autocomplete="off"
+    readonly
+  />
+  <div aria-live="polite" aria-atomic="true">
+    {['仅英文和数字', '加入相邻双字'].map((label, index) => (
+      <div class="token-row">
+        <span>{label}</span>
+        <div data-tokens>
+          {index === 0
+            ? '空集合'
+            : tokens(example).map((word) => <code>{word}</code>)}
+        </div>
+      </div>
+    ))}
+  </div>
+  <p>
+    两句不同的中文原来都会变成空集合。
+    <span hidden>试着改写上面的话，结果只在本地计算。</span>
+  </p>
+</token-example>
+
+<script>
+  import { tokens } from '../lib/tokenize';
+  class TokenExample extends HTMLElement {
+    connectedCallback() {
+      const input = this.querySelector('input')!;
+      const rows = this.querySelectorAll<HTMLElement>('[data-tokens]');
+      const update = () => {
+        rows.forEach((row, index) => {
+          const words = tokens(input.value, index === 1);
+          row.replaceChildren(
+            ...words.map((word) => {
+              const node = document.createElement('code');
+              node.textContent = word;
+              return node;
+            }),
+          );
+          if (!words.length) row.textContent = '空集合';
+        });
+      };
+      input.readOnly = false;
+      this.querySelector<HTMLElement>('p span')!.hidden = false;
+      input.oninput = update;
+      update();
+    }
+  }
+  if (!customElements.get('token-example'))
+    customElements.define('token-example', TokenExample);
+</script>
+<style>
+  token-example {
+    display: block;
+    margin-bottom: 32px;
+    padding: clamp(14px, 3vw, 28px);
+    background: var(--ink-raised);
+    border-block: 1px solid var(--rule-strong);
+    font-size: 14px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  label {
+    font: 400 20px/1.4 var(--font-display-cjk);
+    color: var(--snow);
+  }
+  header a {
+    color: var(--gold);
+    font-size: 13px;
+  }
+  input {
+    background: var(--ink);
+    color: var(--snow);
+    padding: 9px 12px;
+    border: 1px solid var(--rule-strong);
+    width: 100%;
+    font-size: 16px;
+    margin-bottom: 16px;
+  }
+  .token-row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 8px;
+    align-items: baseline;
+    padding-block: 6px;
+  }
+  .token-row span,
+  p {
+    color: var(--mist);
+  }
+  [data-tokens] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    min-width: 0;
+  }
+  [data-tokens] :global(code) {
+    background: var(--ink-soft);
+    padding: 2px 7px;
+    color: var(--gold);
+    overflow-wrap: anywhere;
+    font:
+      14px/1.6 var(--font-mono),
+      var(--font-sans);
+  }
+  p {
+    font-size: 13px;
+    margin-top: 12px;
+  }
+  @media (max-width: 560px) {
+    .token-row {
+      grid-template-columns: 1fr;
+      gap: 3px;
+    }
+  }
+</style>

@@ -11,10 +11,10 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
 
 <section class="plate now-plate" aria-labelledby="now-title">
   <header class="plate-head" data-reveal>
-    <span class="plate-no plate-seal" aria-hidden="true">
-      附
-    </span>
     <h2 id="now-title">近况</h2>
+    <span class="section-note" lang="en">
+      Now
+    </span>
     <p class="now-updated">
       更新于 <time datetime={now.updated}>{formatDate(updatedDate)}</time>
     </p>
@@ -28,7 +28,13 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
       >
         <dt>{item.label}</dt>
         <dd>
-          <span class="now-title">{item.title}</span>
+          {item.href ? (
+            <a class="now-title" href={item.href}>
+              {item.title} <span aria-hidden="true">↗</span>
+            </a>
+          ) : (
+            <span class="now-title">{item.title}</span>
+          )}
           {item.detail && <span class="now-detail">{item.detail}</span>}
         </dd>
       </div>
@@ -37,12 +43,6 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
 </section>
 
 <style>
-  .plate-seal {
-    font: 400 26px / 1 var(--font-display-cjk);
-    font-style: normal;
-    color: var(--gold);
-    letter-spacing: 0;
-  }
   .now-updated {
     margin-left: auto;
     font: 12px var(--font-mono);
@@ -73,6 +73,16 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
   .now-title {
     font: 400 22px / 1.5 var(--font-display-cjk);
     color: var(--snow);
+  }
+  a.now-title {
+    width: fit-content;
+  }
+  a.now-title:hover,
+  a.now-title span {
+    color: var(--gold);
+  }
+  a.now-title span {
+    font: 16px var(--font-sans);
   }
   .now-detail {
     font-size: 14px;

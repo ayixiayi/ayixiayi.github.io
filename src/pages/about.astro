@@ -12,7 +12,7 @@ const [posts, projects] = await Promise.all([
   getProjects(),
 ]);
 const timeline = getTimelineEntries(posts, projects);
-const intro = `上海交通大学${site.grade.zh}自动化专业学生，兴趣导向型开发者。`;
+const intro = `上海交通大学${site.grade.zh}自动化专业学生。做机器人学习，也写软件。`;
 ---
 
 <BaseLayout title="关于" description={intro}>
@@ -35,7 +35,7 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生，兴趣�
         </div>
         <div>
           <dt>兴趣</dt>
-          <dd>AI Agent · 工具软件 · 创意编程</dd>
+          <dd>机器人学习 · 工具软件 · 生成艺术</dd>
         </div>
         <div>
           <dt>联系</dt>
@@ -47,26 +47,33 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生，兴趣�
         </div>
       </dl>
       <div class="prose" data-reveal>
-        <p>我对技术充满好奇，准确地说，我爱着作为工具，而不是学科的计算机。</p>
+        <p>
+          我喜欢把计算机当工具用。大一上工程学导论的时候，我和四个同学想做一台
+          <a href="/projects/musicbaros/">刷卡就能放歌的播放器</a>
+          。后来写代码经常换助手，我又开始折腾怎么让它们
+          <a href="/projects/openmem/">记住上次为什么这样改</a>。
+        </p>
+        <p>
+          现在我关心的是机器人怎么从人的纠正中学习。机械臂快抓偏时，人接手把它扶正。这一轮算成功吗？算在谁头上？我在{' '}
+          <a href="/projects/hg-rlt/">HG-RLT</a>{' '}
+          里做了一个可以改接管时刻的例子。
+        </p>
         <h2>关于本站</h2>
         <p>
-          搭建这个网站是一时兴起。这里收录个人项目与文章，使用
+          首页是 Theodor Kittelsen 在 1900 年画的{' '}
           <a
-            href="https://astro.build/"
+            href="https://www.nasjonalmuseet.no/en/collection/object/NG.M.00546"
             target="_blank"
             rel="noopener noreferrer"
+            lang="en"
           >
-            Astro
+            Far, far away Soria Moria Palace shimmered like Gold
           </a>
-          构建，以 Markdown 写作，托管于 GitHub Pages。
-        </p>
-        <!-- prettier-ignore -->
-        <p>
-          首页风景的灵感来自 Theodor Kittelsen 的 <a href="https://www.nasjonalmuseet.no/en/collection/object/NG.M.00546" target="_blank" rel="noopener noreferrer" lang="en">Far, far away Soria Moria Palace shimmered like Gold</a>。层叠的山地、雾谷与远处的金色宫殿，是这幅生成图像的构图基础。
+          。我喜欢那一点金色。山谷几乎被雾填满，还是能一眼看见旅人要去的地方。
         </p>
         <p>
-          图像直接由原生 Canvas 2D
-          与内置确定性噪声引擎绘制，山体与笔触由随机种子控制。点击首页的「重新生成」可以更换风景；保留生成后的页面地址，可以再次打开同一构图。
+          在<a href="/plates/">画册</a>里，我用 Canvas 2D
+          重新画了山谷。山脊、云层和松林都由代码生成。输入种子就能重画，保留生成后的页面地址，可以再次打开同一构图。
         </p>
         <h2>链接</h2>
         <ul>
@@ -76,7 +83,12 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生，兴趣�
             </a>
           </li>
           <li>
-            <a href="/rss.xml">RSS</a>
+            <a href="/rss.xml">订阅文章 · RSS</a>
+          </li>
+          <li>
+            <a href="https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_Far,_far_away_Soria_Moria_Palace_shimmered_like_Gold_-_Google_Art_Project.jpg">
+              原画图像 · Google Art Project / Wikimedia Commons
+            </a>
           </li>
         </ul>
       </div>
@@ -85,8 +97,7 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生，兴趣�
         data-reveal
         style="--reveal-delay: 160ms"
       >
-        <div class="scroll-rod" aria-hidden="true"></div>
-        <div class="scroll-silk">
+        <a href="/plates/">
           <img
             src="/images/landscape.webp"
             alt="程序生成的山谷与远景宫殿"
@@ -94,8 +105,7 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生，兴趣�
             height="1000"
             decoding="async"
           />
-        </div>
-        <div class="scroll-rod" aria-hidden="true"></div>
+        </a>
         <figcaption>
           <span>远方的宫殿</span>
           Canvas 2D · seed {DEFAULT_SEED}
