@@ -1,5 +1,3 @@
-// A small two-link IK study for the home page. Coordinates are illustrative,
-// independent of the machine's URDF and the recorded HG-RLT training data.
 import {
   AmbientLight,
   BoxGeometry,
@@ -7,12 +5,12 @@ import {
   CanvasTexture,
   CatmullRomCurve3,
   CircleGeometry,
+  Color,
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
   Group,
   HemisphereLight,
-  LineBasicMaterial,
   LineSegments,
   Material,
   Mesh,
@@ -22,38 +20,28 @@ import {
   PlaneGeometry,
   RingGeometry,
   Scene,
+  ShaderMaterial,
   SphereGeometry,
   TubeGeometry,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {
+  baseX,
+  baseZ,
+  linkA,
+  linkB,
+  shoulderY,
+  pathAt,
+  poseAt,
+} from './kinematics';
 
 type Point = [number, number, number];
 export type View = 'iso' | 'front' | 'top';
 const PI = Math.PI;
-const smooth = (x: number) => {
-  const v = Math.min(1, Math.max(0, x));
-  return v * v * (3 - 2 * v);
-};
 const vec = (a: Point) => new Vector3(...a);
-const linkA = 1.56,
-  linkB = 1.45,
-  shoulderY = 0.64,
-  wristDrop = 0.83;
-const X = 2.13,
-  Z = -0.46;
 const cubeSize = 0.36;
-
-// Forward and return traversals share a continuous pick, lift and place path.
-function pathAt(t: number, side: number): Point {
-  const s = smooth(t);
-  return [
-    side * (1.23 - 0.83 * s),
-    0.19 + 0.8 * Math.sin(PI * s),
-    0.94 - 1.09 * s + 0.13 * Math.sin(PI * s),
-  ];
-}
 
 export function mountRobot(canvas: HTMLCanvasElement) {
   const renderer = new WebGLRenderer({
@@ -156,23 +144,40 @@ export function mountRobot(canvas: HTMLCanvasElement) {
   bulb([1, 3, -4], 2.1, '#b9ece1');
   bulb([5, 1, 2], 0.42, '#e6e5ff');
 
-  // Fade an actual world-space grid out toward the edges, without a horizon.
+  // Fade around the work area in world space. A second fade keeps the grid
+  // from revealing the canvas edges, even when rotated or viewed from above.
   const gridPoints: Vector3[] = [];
-  for (let i = -20; i <= 20; i++) {
+  for (let i = -9; i <= 9; i++) {
     const d = i * 0.4;
     gridPoints.push(
-      new Vector3(d, 0, -8),
-      new Vector3(d, 0, 8),
-      new Vector3(-8, 0, d),
-      new Vector3(8, 0, d),
+      new Vector3(d, 0, -4),
+      new Vector3(d, 0, 4),
+      new Vector3(-4, 0, d),
+      new Vector3(4, 0, d),
     );
   }
   const grid = new BufferGeometry().setFromPoints(gridPoints);
   geos.add(grid);
   const gridMat = own(
-    new LineBasicMaterial({
-      color: 0x91b0ab,
-      opacity: 0.135,
+    new ShaderMaterial({
+      uniforms: { tint: { value: new Color(0x91b0ab) } },
+      vertexShader: `
+        varying vec2 floorPos, screenPos;
+        void main() {
+          floorPos = position.xz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          screenPos = gl_Position.xy / gl_Position.w;
+        }`,
+      fragmentShader: `
+        uniform vec3 tint;
+        varying vec2 floorPos, screenPos;
+        void main() {
+          float radius = length(floorPos * vec2(1.0, 1.35));
+          float weight = 1.0 - smoothstep(1.45, 3.8, radius);
+          vec2 edge = 1.0 - smoothstep(vec2(0.68), vec2(0.99), abs(screenPos));
+          gl_FragColor = vec4(tint, 0.135 * weight * edge.x * edge.y);
+          #include <colorspace_fragment>
+        }`,
       transparent: true,
       depthWrite: false,
     }),
@@ -184,7 +189,7 @@ export function mountRobot(canvas: HTMLCanvasElement) {
   const shade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
   shade.addColorStop(0, '#000e');
   shade.addColorStop(0.46, '#0006');
-  shade.addColorStop(1, '#0000');
+  shade.addColorStop(0.88, '#0000');
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, 128, 128);
   const texture = new CanvasTexture(tex);
@@ -198,12 +203,12 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     );
     return plane(new PlaneGeometry(size, size), mat, x, 0.01, z);
   };
-  function robot(side: number, accent: string, block: string) {
+  function robot(side: -1 | 1, accent: string, block: string) {
     const glow = bright(accent),
       dot = bright('#e6fbf5');
-    const mount = groups(scene, [X * side, 0, Z]);
+    const mount = groups(scene, [baseX * side, 0, baseZ]);
     mount.scale.x = -side;
-    shadow(X * side, Z, 1.78);
+    shadow(baseX * side, baseZ, 1.78);
     // Anchor plate, drive unit, and bearing collar.
     box(mount, black, [0, 0.06, 0], [0.79, 0.12, 0.76], 0.045);
     cyl(mount, dark, [0, 0.15, 0], 0.345, 0.12);
@@ -317,7 +322,7 @@ export function mountRobot(canvas: HTMLCanvasElement) {
       [cubeSize, cubeSize, cubeSize],
       0.02,
     );
-    const contact = shadow(0, 0, 1.03);
+    const contact = shadow(0, 0, 0.8);
     // Target footprints and the two planned trajectories.
     for (const t of [0, 1]) {
       const [x, , z] = pathAt(t, side);
@@ -367,30 +372,15 @@ export function mountRobot(canvas: HTMLCanvasElement) {
       );
     }
     return (u: number) => {
-      // Raising the wrist when the jaws are open keeps the object on the table.
-      const phase = 1 - Math.abs(2 * u - 1);
-      const t = (phase - 0.18) / 0.64;
-      const open = smooth((0.17 - Math.min(phase, 1 - phase)) / 0.1);
-      const lift = 0.27 * smooth((0.11 - Math.min(phase, 1 - phase)) / 0.11);
-      const [x, y, z] = pathAt(t, side);
+      const pose = poseAt(u, side);
+      const { x, y, z, open, shoulder, elbow } = pose;
       cube.position.set(x, y, z);
       contact.position.set(x, 0.008, z);
       contact.material.opacity = 0.84 - y * 0.57;
-      const dx = X - side * x,
-        dz = z - Z;
-      const d = Math.hypot(dx, dz),
-        rise = y + wristDrop + lift - shoulderY;
-      const cosine =
-        (d * d + rise * rise - linkA * linkA - linkB * linkB) /
-        (2 * linkA * linkB);
-      const q2 = -Math.acos(Math.min(1, Math.max(-1, cosine)));
-      const q1 =
-        Math.atan2(rise, d) -
-        Math.atan2(linkB * Math.sin(q2), linkA + linkB * Math.cos(q2));
-      yaw.rotation.y = -Math.atan2(dz, dx);
-      upper.rotation.z = q1;
-      forearm.rotation.z = q2;
-      wrist.rotation.z = -q1 - q2;
+      yaw.rotation.y = pose.yaw;
+      upper.rotation.z = shoulder;
+      forearm.rotation.z = elbow;
+      wrist.rotation.z = -shoulder - elbow;
       grip.rotation.y = -yaw.rotation.y;
       fingers.forEach(
         (finger, i) =>
@@ -398,7 +388,7 @@ export function mountRobot(canvas: HTMLCanvasElement) {
       );
     };
   }
-  const left = robot(-1, '#8cedc6', '#f0a557');
+  const left = robot(-1, '#a4e2c0', '#f0a557');
   const right = robot(1, '#b0beff', '#a3a5ee');
   const views = { iso: [-0.34, 0.34], front: [0, 0.066], top: [0, 1.569] };
   let bearing = views.iso[0],
@@ -407,19 +397,32 @@ export function mountRobot(canvas: HTMLCanvasElement) {
   let aspect = 2;
   const draw = () => {
     left(frame);
-    right((frame + 0.083) % 1);
-    const distance = 14,
-      hh = Math.max(1.62, 3.4 / aspect);
+    right(frame);
+    // Project the work envelope, not the moving joints, to avoid changing
+    // magnification during playback. Side views need room for both bases.
+    const s = Math.sin(elevation),
+      c = Math.cos(elevation);
+    const x = Math.abs(Math.sin(bearing)),
+      z = Math.cos(bearing);
+    const center = 1.28 * c * c;
+    const mount = baseX * x + 0.9,
+      offset = (baseZ - 0.03) * z;
+    const near = Math.max(mount + offset, 1.23 * x + 0.91 * z + 0.4);
+    const high =
+      (shoulderY + linkA) * c + (1.95 * x + Math.abs(offset)) * s + 0.33;
+    const hh = Math.max(
+      1.62,
+      3.4 / aspect,
+      center + near * s,
+      (mount - offset) * s - center,
+      high - center,
+    );
     camera.left = -(camera.right = hh * aspect);
     camera.bottom = -(camera.top = hh);
-    const focus = new Vector3(0, 1.28 * Math.cos(elevation), 0.03);
+    const focus = new Vector3(0, 1.28 * c, 0.03);
     camera.position
-      .set(
-        Math.sin(bearing) * Math.cos(elevation),
-        Math.sin(elevation),
-        Math.cos(bearing) * Math.cos(elevation),
-      )
-      .multiplyScalar(distance)
+      .set(Math.sin(bearing) * c, s, z * c)
+      .multiplyScalar(14)
       .add(focus);
     camera.lookAt(focus);
     camera.updateProjectionMatrix();

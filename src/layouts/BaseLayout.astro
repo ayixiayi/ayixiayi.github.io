@@ -1,7 +1,7 @@
 ---
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '../styles/global.css';
-import displayFont from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
+import displayFont from '@fontsource/newsreader/files/newsreader-latin-400-normal.woff2?url';
 import { site } from '../data/site';
 import SiteHeader from '../components/SiteHeader.astro';
 import Icon from '../components/Icon.astro';
@@ -22,7 +22,7 @@ const {
   article = false,
   publishedAt,
   noindex = false,
-  image = { path: '/cover.png', alt: 'ayixiayi · Robotics & Developer Tools' },
+  image = { path: '/cover.png', alt: 'ayixiayi · 机器人学习与开发工具' },
 } = Astro.props;
 const path = Astro.url.pathname;
 // Astro writes its special error route to 404.html, including on Pages.
@@ -37,7 +37,7 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#121413" />
+    <meta name="theme-color" content="#101114" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />

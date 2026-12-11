@@ -7,18 +7,23 @@ const path = Astro.url.pathname;
 
 <header class="site-header" data-header>
   <a href="/" class="wordmark" aria-label="ayixiayi 首页">
-    <svg
-      viewBox="0 0 44 30"
-      width="42"
-      height="29"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.5"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M20 5l-3 11c-.6 2.7 1.4 4.5 3.8 3 3-1.8 4.8-7.3 6.9-14l-2.2 8.1c-2.7 10 10.8 8.7 13.5-.8L41 5l-4.3 15.1c-1.3 4.7-4.9 7.3-9.5 7.3-3.5 0-6.1-.9-8.6-2.6M18.8 9.4c-1.7-7.8-13.4-6-15.5 2.7-2.4 10.5 11.3 10 14.6.8" />
+    <svg viewBox="0 0 39 34" width="32" height="28" aria-hidden="true">
+      <path
+        d="M4 30 17.4 5.6a2.9 2.9 0 0 1 5.2.1L35 30M8.4 22H23"
+        stroke="#f5f1e9"
+        stroke-width="3.1"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        fill="none"
+      />
+      <circle
+        cx="22"
+        cy="22"
+        r="4.6"
+        fill="#a4e2c0"
+        stroke="#101114"
+        stroke-width="1.6"
+      />
     </svg>
   </a>
   <nav class="nav-links" id="site-navigation" aria-label="主导航">
@@ -36,7 +41,7 @@ const path = Astro.url.pathname;
       target="_blank"
       rel="noopener noreferrer"
     >
-      GitHub <Icon name="external" size={15} />
+      <Icon name="github" size={18} /> GitHub <Icon name="external" size={13} />
     </a>
     <button
       type="button"
@@ -109,75 +114,78 @@ const path = Astro.url.pathname;
 
 <style>
   .site-header {
-    --header-height: 50px;
+    --header-height: 64px;
     position: fixed;
     inset: 0 0 auto;
     z-index: 40;
-    display: flex;
-    height: var(--header-height);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    gap: clamp(28px, 3vw, 44px);
-    padding-inline: 24px;
-    font: 450 13.5px/1.25 var(--font-sans);
-    color: var(--mist);
-    background: rgb(13 16 15 / 80%);
-    border-bottom: 1px solid rgb(236 249 242 / 7%);
+    height: var(--header-height);
+    padding-inline: max(5vw, calc((100% - 1260px) / 2));
+    font: 450 14px/1.25 var(--font-sans);
+    color: var(--fog);
+    background: rgb(16 17 20 / 85%);
     backdrop-filter: blur(18px);
     view-transition-name: site-header;
   }
-  .wordmark {
-    display: flex;
+  .site-header::after {
+    content: '';
+    position: absolute;
+    inset: auto max(5vw, calc((100% - 1260px) / 2)) 0;
+    height: 1px;
+    background: var(--rule);
+  }
+  .wordmark,
+  .github,
+  .nav-links a,
+  .nav-toggle {
+    display: inline-flex;
     align-items: center;
-    min-height: 42px;
-    color: #f5faf7;
+    min-height: 44px;
+    transition: color 180ms ease;
+  }
+  .wordmark {
+    justify-self: start;
+    width: 44px;
   }
   .wordmark svg {
-    translate: 0 -1px;
+    overflow: visible;
   }
   .nav-links {
     display: flex;
-    align-items: center;
-    gap: clamp(22px, 2vw, 32px);
+    gap: clamp(28px, 3vw, 50px);
   }
   .nav-links a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 42px;
-    white-space: nowrap;
-    transition: color var(--dur-1);
+    letter-spacing: 0.06em;
   }
-  .nav-links a:is(:hover, :focus-visible, [aria-current]) {
-    color: var(--snow);
+  .nav-links a:is(:hover, :focus-visible, [aria-current]),
+  .github:hover,
+  .nav-toggle:hover {
+    color: var(--accent);
   }
   .header-actions {
     display: flex;
     align-items: center;
-    gap: 9px;
-    margin-left: auto;
+    gap: 18px;
+    justify-self: end;
   }
   .github {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    height: 31px;
-    gap: 5px;
-    padding: 0 10px;
-    border-radius: 5px;
-    color: #17221c;
-    background: var(--gold);
-    font-weight: 550;
-    transition: background-color var(--dur-1);
+    font-weight: 500;
+    font-size: 14px;
+    gap: 7px;
   }
-  .github:hover {
-    background: #c5eace;
+  .github::before {
+    content: '';
+    height: 15px;
+    width: 1px;
+    background: var(--rule-strong);
+    margin-right: 15px;
   }
   .nav-toggle {
-    display: grid;
-    place-items: center;
     padding: 0;
-    height: 42px;
+    justify-content: center;
     width: 42px;
-    color: var(--fog);
   }
   .nav-toggle svg {
     transition: rotate var(--dur-1) var(--ease-out);
@@ -187,8 +195,14 @@ const path = Astro.url.pathname;
   }
   @media (max-width: 760px) {
     .site-header {
-      padding-inline: 16px 10px;
+      --header-height: 56px;
+      display: flex;
+      justify-content: space-between;
+      padding-inline: 5% calc(5% - 12px);
       gap: 16px;
+    }
+    .wordmark svg {
+      width: 27px;
     }
     .header-actions {
       gap: 4px;
@@ -208,7 +222,7 @@ const path = Astro.url.pathname;
       padding: 8px 16px 14px;
       max-height: calc(100dvh - var(--header-height));
       overflow: auto;
-      background: #151816;
+      background: #16171a;
       border-bottom: 1px solid var(--rule);
       box-shadow: 0 20px 36px rgb(0 0 0 / 22%);
     }
@@ -224,7 +238,7 @@ const path = Astro.url.pathname;
     .site-header[data-compact]
       .nav-links
       a:is(:hover, :focus-visible, [aria-current]) {
-      background: rgb(189 224 196 / 6%);
+      background: rgb(164 226 192 / 6%);
     }
     .site-header:not([data-compact]) .header-actions {
       display: none;

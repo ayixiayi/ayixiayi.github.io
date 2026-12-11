@@ -39,12 +39,13 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
 
 <style>
   .now-plate {
-    border-top: 1px solid var(--rule);
+    padding-bottom: 72px;
   }
   .index-title {
     align-self: start;
   }
   .index-title .now-updated {
+    color: var(--mist);
     display: block;
     font-size: 13px;
   }
@@ -54,6 +55,7 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
   }
   .now-list {
     margin: 0;
+    border-block: 1px solid var(--rule);
   }
   .now-row {
     position: relative;
@@ -61,13 +63,7 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
     grid-template-columns: minmax(62px, 12%) minmax(0, 1fr);
     gap: var(--inset);
     align-items: baseline;
-    padding: 20px var(--inset);
-  }
-  .now-row:first-child {
-    padding-top: 0;
-  }
-  .now-row:last-child {
-    padding-bottom: 0;
+    padding: 22px 0;
   }
   .now-row + .now-row {
     border-top: 1px solid var(--rule);

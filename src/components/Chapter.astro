@@ -7,7 +7,6 @@ const { short = false } = Astro.props;
 ---
 
 <header class:list={['chapter', { 'is-short': short }]}>
-  <div class="container chapter-band" aria-hidden="true"></div>
   <div class="container chapter-copy">
     <slot />
   </div>
@@ -16,36 +15,24 @@ const { short = false } = Astro.props;
 <style>
   .chapter {
     position: relative;
-    padding-top: calc(50px + clamp(54px, 6.25vw, 96px));
+    padding-top: calc(64px + clamp(54px, 6.25vw, 96px));
     padding-bottom: clamp(38px, 4vw, 64px);
     background: radial-gradient(
       ellipse 52% 110% at 23% 0,
-      rgb(101 184 158 / 7%),
+      rgb(122 178 165 / 5%),
       transparent 90%
     );
   }
   .chapter.is-short {
-    padding-top: calc(50px + clamp(34px, 4vw, 64px));
+    padding-top: calc(64px + clamp(34px, 4vw, 64px));
     padding-bottom: clamp(30px, 3vw, 48px);
-  }
-  .chapter-band {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-        circle at 1px 1px,
-        rgb(217 249 226 / 13%) 0.75px,
-        transparent 1px
-      )
-      0 0 / 25% 7px;
-    mask-image: linear-gradient(to bottom, black 40%, transparent);
   }
   .chapter-copy {
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     column-gap: var(--inset);
-    padding-inline: var(--inset);
+    padding-inline: 0;
     overflow-wrap: anywhere;
   }
   .chapter-copy > :global(*) {
@@ -61,15 +48,6 @@ const { short = false } = Astro.props;
     letter-spacing: -0.03em;
     color: var(--snow);
     text-wrap: pretty;
-  }
-  .chapter-copy :global(h1)::before {
-    content: '';
-    position: absolute;
-    left: calc(-1 * var(--inset));
-    top: 0.06em;
-    bottom: 0.06em;
-    width: 1px;
-    background: #59665f;
   }
   .chapter-copy > :global(p) {
     margin-top: 18px;
@@ -122,9 +100,6 @@ const { short = false } = Astro.props;
     }
   }
   @media (max-width: 800px) {
-    .chapter-band {
-      background-size: 50% 7px;
-    }
     .chapter-copy {
       padding-right: 0;
     }

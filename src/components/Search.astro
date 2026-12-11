@@ -13,8 +13,7 @@ import Icon from './Icon.astro';
   title="搜索站点（Ctrl/⌘ K）"
   hidden
 >
-  <Icon name="search" size={15} />
-  <span>搜索站点…</span>
+  <Icon name="search" size={18} />
   <kbd>Ctrl K</kbd>
 </button>
 
@@ -338,31 +337,20 @@ import Icon from './Icon.astro';
   .search-trigger {
     display: inline-flex;
     align-items: center;
-    width: 176px;
-    height: 31px;
-    gap: 8px;
-    padding: 0 6px 0 10px;
-    border: 1px solid rgb(232 249 239 / 8%);
-    border-radius: 5px;
-    background: rgb(255 255 255 / 2%);
-    color: var(--mist);
-    font-size: 13px;
-    white-space: nowrap;
-    transition:
-      border-color var(--dur-1),
-      color var(--dur-1);
+    gap: 9px;
+    min-height: 42px;
+    padding: 0 3px;
+    color: var(--fog);
   }
   .search-trigger kbd {
-    margin-left: auto;
-    padding: 3px 5px;
-    border-radius: 4px;
+    font: 11px var(--font-mono);
+    padding: 2px 6px;
     border: 1px solid var(--rule);
-    font: 11px/1.1 var(--font-mono);
+    border-radius: 4px;
     color: var(--mist);
   }
   .search-trigger:hover {
-    color: var(--snow);
-    border-color: var(--rule-strong);
+    color: var(--accent);
   }
   dialog {
     position: fixed;
@@ -516,7 +504,6 @@ import Icon from './Icon.astro';
       width: 17px;
       height: 17px;
     }
-    .search-trigger span,
     .search-trigger kbd {
       display: none;
     }

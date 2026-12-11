@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-Build-time CJK font subsetter for Noto Sans SC.
+Build compact Noto Sans SC and Noto Serif SC fonts for the website.
 
-Scans all site source, content, data, and test fixture files for used characters,
-subsets only the matching @fontsource/noto-sans-sc WOFF2 slices, and merges them
-into a single compact WOFF2 at src/assets/fonts/noto-sans-sc-subset.woff2.
+Collect site codepoints once. For each family, subset and merge only the
+Fontsource slices that contain those characters.
 """
 
 from __future__ import annotations
@@ -19,12 +18,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FONT_PKG = ROOT / "node_modules" / "@fontsource" / "noto-sans-sc"
-CSS_PATH = FONT_PKG / "400.css"
-FILES_DIR = FONT_PKG / "files"
 OUT_DIR = ROOT / "src" / "assets" / "fonts"
-OUT_FONT = OUT_DIR / "noto-sans-sc-subset.woff2"
-HASH_FILE = OUT_DIR / ".noto-sans-sc-subset.sha256"
 
 SCAN_PATTERNS = [
     "src/**/*.astro",
@@ -63,18 +57,18 @@ def collect_codepoints() -> list[int]:
     return needed
 
 
-def compute_fingerprint(codepoints: list[int]) -> str:
+def compute_fingerprint(codepoints: list[int], css_path: Path) -> str:
     h = hashlib.sha256()
     h.update(SCRIPT_VERSION.encode("utf-8"))
     h.update(b"\0")
     h.update(",".join(f"{cp:x}" for cp in codepoints).encode("ascii"))
-    stat = CSS_PATH.stat()
+    stat = css_path.stat()
     h.update(f"\0{stat.st_size}:{int(stat.st_mtime)}".encode("ascii"))
     return h.hexdigest()
 
 
-def parse_slices(needed: list[int]) -> list[tuple[str, list[int]]]:
-    css = CSS_PATH.read_text(encoding="utf-8")
+def parse_slices(needed: list[int], css_path: Path) -> list[tuple[str, list[int]]]:
+    css = css_path.read_text(encoding="utf-8")
     slices: list[tuple[str, list[int]]] = []
     for match in re.finditer(r"@font-face\s*\{([^}]*)\}", css):
         rule = match.group(1)
@@ -94,23 +88,25 @@ def parse_slices(needed: list[int]) -> list[tuple[str, list[int]]]:
     return slices
 
 
-def main() -> int:
-    force = "--force" in sys.argv[1:]
-    if not CSS_PATH.exists():
+def build_font(family: str, needed: list[int], force: bool) -> int:
+    package = ROOT / "node_modules" / "@fontsource" / family
+    css_path = package / "400.css"
+    font_path = OUT_DIR / f"{family}-subset.woff2"
+    hash_path = OUT_DIR / f".{family}-subset.sha256"
+    if not css_path.exists():
         print(
-            f"Error: {CSS_PATH} not found. Run `npm ci` first.",
+            f"Error: {css_path} not found. Run `npm ci` first.",
             file=sys.stderr,
         )
         return 1
 
     t0 = time.monotonic()
-    needed = collect_codepoints()
-    fingerprint = compute_fingerprint(needed)
+    fingerprint = compute_fingerprint(needed, css_path)
 
-    if not force and OUT_FONT.exists() and HASH_FILE.exists():
-        if HASH_FILE.read_text(encoding="utf-8").strip() == fingerprint:
+    if not force and font_path.exists() and hash_path.exists():
+        if hash_path.read_text(encoding="utf-8").strip() == fingerprint:
             print(
-                f"CJK font subset up-to-date ({OUT_FONT.stat().st_size / 1024:.1f} KB, {len(needed)} chars)."
+                f"{family} subset up-to-date ({font_path.stat().st_size / 1024:.1f} KB, {len(needed)} chars)."
             )
             return 0
 
@@ -128,16 +124,16 @@ def main() -> int:
         )
         return 1
 
-    slices = parse_slices(needed)
+    slices = parse_slices(needed, css_path)
     if not slices:
-        print("Error: no matching Noto Sans SC slices found.", file=sys.stderr)
+        print(f"Error: no matching {family} slices found.", file=sys.stderr)
         return 1
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp_dir:
         sub_paths: list[str] = []
         for idx, (filename, hit) in enumerate(slices):
-            font = TTFont(FILES_DIR / filename)
+            font = TTFont(package / "files" / filename)
             opts = Options()
             opts.hinting = False
             opts.layout_features = ["kern", "liga"]
@@ -152,23 +148,27 @@ def main() -> int:
 
         merged = Merger().merge(sub_paths)
         merged.flavor = "woff2"
-        tmp_out = OUT_DIR / f".noto-sans-sc-subset.{os.getpid()}.tmp.woff2"
+        tmp_out = OUT_DIR / f".{family}-subset.{os.getpid()}.tmp.woff2"
         try:
             merged.save(tmp_out)
-            os.replace(tmp_out, OUT_FONT)
+            os.replace(tmp_out, font_path)
         finally:
             if tmp_out.exists():
                 tmp_out.unlink()
 
-    HASH_FILE.write_text(fingerprint + "\n", encoding="utf-8")
+    hash_path.write_text(fingerprint + "\n", encoding="utf-8")
     elapsed = time.monotonic() - t0
-    size_kb = OUT_FONT.stat().st_size / 1024
+    size_kb = font_path.stat().st_size / 1024
     print(
-        f"Generated {OUT_FONT.relative_to(ROOT)} ({size_kb:.1f} KB, "
+        f"Generated {font_path.relative_to(ROOT)} ({size_kb:.1f} KB, "
         f"{len(needed)} chars across {len(slices)} slices in {elapsed:.2f}s)."
     )
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    needed = collect_codepoints()
+    for family in ("noto-sans-sc", "noto-serif-sc"):
+        status = build_font(family, needed, "--force" in sys.argv[1:])
+        if status:
+            raise SystemExit(status)

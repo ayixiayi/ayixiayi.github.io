@@ -2,7 +2,7 @@
 
 [个人主页](https://www.ayixiayi.com/) · [项目](https://www.ayixiayi.com/projects/) · [博客](https://www.ayixiayi.com/blog/) · [画册](https://www.ayixiayi.com/plates/)
 
-![首页预览。薄荷色光弧旁是双臂运动演示，下方是三个项目的交互入口。](docs/homepage.webp)
+![首页预览。双臂演示与两侧的肘关节角度曲线同步播放。](docs/homepage.webp)
 
 ## 本地开发
 
@@ -43,8 +43,8 @@ npm run dev
 - 搜索索引在构建时生成到 `/search-index.json`，剥离 Markdown 语法后索引已发布文章、项目案例正文与画册图录；搜索在浏览器内执行。
 - `/rss.xml` 提供带 `atom:link` 与文章 `<category>` 标签的 RSS 2.0 订阅，sitemap 由 Astro 集成生成。
 - 文章页面自动将正文中的 `#` 标题降级以保证全页唯一 `<h1>`，生成目录（TOC）、文末「题跋」与点击按需加载的原生评论区（免登录，支持 Cloudflare Workers + D1 后端，部署说明见 `workers/comments/README.md`）。
-- Manrope、Noto Sans SC 和 IBM Plex Mono 均由本站提供。构建时 `scripts/subset-cjk-font.py` 将全站用到的汉字合并为 `noto-sans-sc-subset.woff2`。
-- `src/lib/og.ts` 用 Satori 和 resvg 将文字与 SVG 光弧合成为 1200 × 630 的分享图。默认图为 `/cover.png`，文章和项目分别使用 `/og/<文章>.png`、`/project-cards/<项目>.png`。
+- 标题使用 Newsreader 和 Noto Serif SC，正文使用 Manrope 和 Noto Sans SC，数值使用 IBM Plex Mono。所有字体均由本站提供，构建时 `scripts/subset-cjk-font.py` 分别为两种中文字体生成 WOFF2 子集。
+- `src/lib/og.ts` 用 Satori 和 resvg 将文字与 SVG 运动轨迹合成为 1200 × 630 的分享图。默认图为 `/cover.png`，文章和项目分别使用 `/og/<文章>.png`、`/project-cards/<项目>.png`。
 - 首页与关于页的年级（大一 … 大四 / Freshman … Senior）由 `src/data/site.ts` 中的入学年份在构建时算出，每年 9 月 1 日（北京时间）由工作流定时重新构建一次。
 - [画册](https://www.ayixiayi.com/plates/)支持对照基特尔森的原画、按种子重画、复制链接和下载。原画署名与来源见画册和关于页，算法与素材说明见 [docs/art.md](docs/art.md)。
 
@@ -84,7 +84,9 @@ draft: true
 
 ## 首页双臂演示
 
-`src/pages/orbit.webp.ts` 在构建时生成静态背景 `/orbit.webp`。桌面和手机首屏先显示 WebP 静帧。演示进入视口且 WebGL 2 可用时，`MotionViewer` 按需加载 Three.js 和 `src/art/robot.ts`。8 秒动画支持播放、暂停、拖动进度、旋转视角和复位。机械臂与轨迹采用简化运动学模型，未使用实机数据或物理仿真。
+`src/pages/traces.webp.ts` 在构建时绘制背景中的两组曲线，导出为 `/traces.webp`。桌面和手机首屏先显示 WebP 静帧。演示进入视口且 WebGL 2 可用时，`MotionViewer` 按需加载 Three.js 和 `src/art/robot.ts`。8 秒动画支持播放、暂停、拖动进度、旋转视角和复位。
+
+`src/art/kinematics.ts` 根据抓放轨迹和连杆长度计算肩、肘关节的角度。模型和两条曲线共用同一个时间参数。数值为简化模型的计算结果，未使用实机数据或物理仿真。
 
 WebGL 不可用时仍可在斜视、正视、俯视三张静帧间切换。禁用 JavaScript 时只显示斜视图。修改模型或镜头后，启动 `npm run dev` 或使用最新构建启动 `npm run preview`，再在另一终端运行以下命令更新 `public/images/arm-*.webp`。
 

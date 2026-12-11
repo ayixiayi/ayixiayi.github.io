@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { poseAt, linkA, linkB, baseX, baseZ } from '../src/art/kinematics';
 
 test.use({
   launchOptions: {
@@ -17,7 +18,21 @@ test.describe('interactive arm model', () => {
     const play = viewer.getByRole('button', { name: '播放动画' });
     await expect(range).toHaveValue('260');
     await expect(play).toBeVisible();
+    const readouts = viewer.locator('.reading');
+    const start = await readouts.allTextContents();
     await range.press('End');
+    await expect(readouts).not.toHaveText(start);
+    for (const side of [-1, 1] as const) {
+      const chart = viewer.locator('[data-arm="' + side + '"]');
+      const elbow = (poseAt(1, side).elbow * 180) / Math.PI;
+      await expect(chart.locator('.reading')).toHaveText(
+        elbow.toFixed(1) + '°',
+      );
+      await expect(chart.locator('.tracker')).toHaveAttribute(
+        'transform',
+        'translate(160 0)',
+      );
+    }
     await expect(range).toHaveAttribute('aria-valuetext', '8.0 秒，共 8 秒');
     const top = viewer.getByRole('button', { name: '俯视' });
     await top.click();
@@ -28,6 +43,7 @@ test.describe('interactive arm model', () => {
     await viewer.getByRole('button', { name: '复位视角与进度' }).click();
     await expect(play).toBeVisible();
     await expect(range).toHaveValue('260');
+    await expect(readouts).toHaveText(start);
     await expect(viewer.getByRole('button', { name: '斜视' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -55,4 +71,20 @@ test('without WebGL, camera presets still work without loading the renderer', as
   await expect(image).toHaveAttribute('src', '/images/arm-front.webp');
   await image.evaluate((img: HTMLImageElement) => img.decode());
   expect(scripts.some((s) => /\/robot\.[^/]+\.js$/.test(s))).toBe(false);
+});
+
+test('the arm links reach the target throughout the simulated pick and return', () => {
+  for (const side of [-1, 1] as const) {
+    let worst = 0;
+    for (let i = 0; i <= 200; i++) {
+      const { x, z, yaw, elbow, shoulder } = poseAt(i / 200, side);
+      const length =
+        linkA * Math.cos(shoulder) + linkB * Math.cos(shoulder + elbow);
+      const px = side * (baseX - length * Math.cos(yaw));
+      const pz = baseZ - length * Math.sin(yaw);
+      worst = Math.max(worst, Math.hypot(x - px, z - pz));
+    }
+    expect(worst).toBeLessThan(1e-8);
+    expect(poseAt(1, side).elbow).toBeCloseTo(poseAt(0, side).elbow, 9);
+  }
 });
