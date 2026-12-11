@@ -67,6 +67,17 @@ test('project illustrations are decorative and preserve each card destination', 
   }
 });
 
+test('each featured card links straight to a working example', async ({
+  page,
+}) => {
+  for (const id of ['hg-rlt', 'openmem', 'musicbaros']) {
+    await page.goto('/');
+    await page.locator('#' + id + ' .example-link').click();
+    await expect(page).toHaveURL('/projects/' + id + '/#demo');
+    await expect(page.locator('#demo')).toBeInViewport();
+  }
+});
+
 test('project search leads to the project case study', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '搜索站点' }).click();

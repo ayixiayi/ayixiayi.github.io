@@ -730,6 +730,13 @@ button {
   color: var(--gold);
   translate: 4px 0;
 }
+.work-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: clamp(16px, 1.8vw, 28px);
+}
+.example-link,
 .repo-link {
   position: relative;
   z-index: 2;
@@ -742,8 +749,12 @@ button {
   color: var(--mist);
   transition: color var(--dur-1) ease;
 }
+.example-link,
 .repo-link:hover {
   color: var(--gold);
+}
+.example-link:hover {
+  color: var(--snow);
 }
 .work-body > p:not(.work-meta) {
   font-size: 15px;
@@ -1041,8 +1052,7 @@ button {
 .home-projects .project-tags {
   margin-top: auto;
 }
-.home-projects .repo-link {
-  width: max-content;
+.home-projects .work-links {
   margin-bottom: 10px;
 }
 .home-projects .card-link {

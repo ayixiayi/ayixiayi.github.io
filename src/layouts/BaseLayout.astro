@@ -29,7 +29,8 @@ const {
   image = { path: '/images/landscape.webp', alt: '程序生成的山谷与远景宫殿' },
 } = Astro.props;
 const path = Astro.url.pathname;
-const canonical = new URL(path, site.url);
+// Astro writes its special error route to 404.html, including on Pages.
+const canonical = new URL(path === '/404/' ? '/404.html' : path, site.url);
 const fullTitle = title === site.name ? site.name : `${title} — ${site.name}`;
 const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
 ---

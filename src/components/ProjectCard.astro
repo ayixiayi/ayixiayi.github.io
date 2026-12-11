@@ -13,6 +13,11 @@ interface Props {
 }
 const { project, index = 0 } = Astro.props;
 const { data } = project;
+const example = new Map([
+  ['hg-rlt', '接管回放'],
+  ['openmem', '中文分词'],
+  ['musicbaros', '手势调音量'],
+]).get(project.id);
 ---
 
 <article
@@ -44,14 +49,35 @@ const { data } = project;
         <li>{tag}</li>
       ))}
     </ul>
-    <a
-      class="repo-link"
-      href={data.repo}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <Icon name="external" size={14} /> GitHub
-      <span class="sr-only">（{data.title} 仓库，新窗口）</span>
-    </a>
+    <div class="work-links">
+      {example && (
+        <a class="example-link" href={projectUrl(project) + '#demo'}>
+          <svg
+            width="13"
+            height="14"
+            viewBox="0 0 13 14"
+            aria-hidden="true"
+            fill="none"
+          >
+            <path
+              d="M2 1.5 11 7 2 12.5Z"
+              stroke="currentColor"
+              stroke-linejoin="round"
+              stroke-width="1.25"
+            />
+          </svg>
+          {example}
+        </a>
+      )}
+      <a
+        class="repo-link"
+        href={data.repo}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <Icon name="external" size={14} /> GitHub
+        <span class="sr-only">（{data.title} 仓库，新窗口）</span>
+      </a>
+    </div>
   </div>
 </article>
