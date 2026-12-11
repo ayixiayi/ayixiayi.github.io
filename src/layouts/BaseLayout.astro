@@ -36,6 +36,14 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {/* The browser checks both documents before external styles are guaranteed to load. */}
+    <style is:inline>
+      @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
     <meta name="description" content={description} />
     <meta name="theme-color" content="#101114" />
     {noindex && <meta name="robots" content="noindex" />}

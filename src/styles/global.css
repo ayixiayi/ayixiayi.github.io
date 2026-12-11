@@ -1119,11 +1119,6 @@ button {
 }
 
 /* A transition snapshot must never intercept the next navigation. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
-  }
-}
 ::view-transition {
   pointer-events: none;
 }
