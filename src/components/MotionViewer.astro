@@ -18,7 +18,7 @@ const views = [
 ];
 ---
 
-<motion-viewer aria-label="双臂运动演示" role="group">
+<motion-viewer aria-labelledby="motion-title" role="group">
   <div class="field">
     {arms.map((side) => (
       <div
@@ -92,10 +92,15 @@ const views = [
   </div>
   <div class="deck">
     <div class="caption">
-      <a href="/projects/hg-rlt/">
-        HG-RLT <Icon name="external" size={14} />
+      <span id="motion-title">双臂逆运动学模拟</span>
+      <a
+        href="https://github.com/ayixiayi/ayixiayi.github.io/blob/main/src/art/kinematics.ts"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="查看双臂逆运动学源码（在新窗口打开）"
+      >
+        源码 <Icon name="external" size={14} />
       </a>
-      <span>双臂模拟</span>
     </div>
     <div class="transport" hidden>
       <button type="button" class="play" aria-label="播放动画">
@@ -535,18 +540,20 @@ const views = [
   }
   .caption {
     gap: 14px;
+    white-space: nowrap;
   }
   .caption a {
-    gap: 6px;
-    font: 500 14px var(--font-sans);
-    color: var(--snow);
-  }
-  .caption a:hover {
+    gap: 4px;
+    min-height: 40px;
+    font-size: 13px;
     color: var(--accent);
   }
+  .caption a:hover {
+    color: var(--snow);
+  }
   .caption span {
-    font-size: 12px;
-    color: var(--mist);
+    font-size: 13px;
+    color: var(--fog);
   }
   .transport {
     flex: 1;
@@ -728,8 +735,8 @@ const views = [
     .views {
       margin-right: -7px;
     }
-    .caption a {
-      font-size: 13px;
+    .caption span {
+      font-size: 12px;
     }
   }
 </style>

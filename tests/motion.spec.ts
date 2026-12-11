@@ -6,6 +6,29 @@ test.use({
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
   },
 });
+
+test('the arm study links to its solver, and HG-RLT links to the takeover example', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/');
+  const study = page.getByRole('group', { name: '双臂逆运动学模拟' });
+  await expect(study.getByRole('link')).toHaveAttribute(
+    'href',
+    'https://github.com/ayixiayi/ayixiayi.github.io/blob/main/src/art/kinematics.ts',
+  );
+  await expect(study).not.toContainText('HG-RLT');
+  await expect(
+    page.locator('#hg-rlt').getByRole('link', { name: '接管回放' }),
+  ).toHaveAttribute('href', '/projects/hg-rlt/#demo');
+  const source = (await study.getByRole('link').boundingBox())!;
+  const views = study.getByRole('group', { name: '观察视角' });
+  await expect(views).toBeVisible();
+  expect(source.x + source.width).toBeLessThanOrEqual(
+    (await views.boundingBox())!.x,
+  );
+});
+
 test.describe('interactive arm model', () => {
   test('reduced motion waits for input, and playback, camera and reset remain usable', async ({
     page,
