@@ -37,7 +37,7 @@ const PERLIN_SIZE = 4095;
 
 const scaledCosine = (i: number) => 0.5 * (1 - Math.cos(i * Math.PI));
 
-function createNoise(seed: number, octaves = 3, falloff = 0.5) {
+export function createNoise(seed: number, octaves = 3, falloff = 0.5) {
   const next = createLcg(seed);
   const perlin = new Float64Array(PERLIN_SIZE + 1);
   for (let i = 0; i <= PERLIN_SIZE; i++) perlin[i] = next();

@@ -183,37 +183,99 @@ const now = getNowData();
     min-height: 42px;
     gap: 12px;
     color: #0f211a;
-    background: var(--accent);
+    background: linear-gradient(115deg, #bdf0cb, #94dbc3 74%, #a0d9d4);
     border-radius: 5px;
     padding: 0 18px;
     font-size: 14px;
     font-weight: 500;
-    transition: background var(--dur-1) ease;
+    transition: filter var(--dur-1) ease;
   }
   .hero-links :global(svg) {
     rotate: 90deg;
     transition: translate var(--dur-2) ease;
   }
   .hero-links a:hover {
-    background: #c5f8db;
+    filter: brightness(1.08);
   }
   .hero-links a:hover :global(svg) {
     translate: 0 2px;
   }
   .projects-index {
-    --ink: #d5ebdd;
-    --snow: #112a20;
-    --fog: #273e35;
-    --mist: #465f53;
-    --rule: rgb(26 63 47 / 22%);
-    --accent: #045736;
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    --ink: #e2f0e4;
+    --snow: #0d251e;
+    --fog: #22392e;
+    --mist: #31493e;
+    --rule: rgb(21 56 44 / 23%);
+    --accent: #064c32;
     --gold: var(--accent);
-    background: var(--ink);
     color: var(--fog);
     color-scheme: light;
-    background-image:
-      linear-gradient(rgb(213 235 221 / 96%), rgb(213 235 221 / 96%)),
-      var(--grain-fine);
+    background:
+      radial-gradient(
+        ellipse 48% 98% at 53% 3%,
+        #fcf7e3,
+        #fff8e780 43%,
+        transparent 96%
+      ),
+      radial-gradient(ellipse 55% 82% at -3% 8%, #99e0c6, transparent 94%),
+      radial-gradient(ellipse 55% 106% at 104% 35%, #bed4e6, transparent 88%),
+      radial-gradient(ellipse 56% 112% at 25% 108%, #b4dfcf, transparent),
+      var(--ink);
+  }
+  .projects-index::after,
+  .projects-index::before {
+    position: absolute;
+    content: '';
+    pointer-events: none;
+    inset: 0;
+    z-index: -1;
+  }
+  .projects-index::before {
+    background: url('/ridges.webp') center / 100% 100% no-repeat;
+  }
+  @supports (mask-image: linear-gradient(black, transparent)) {
+    .projects-index::after {
+      background: rgb(24 40 34 / 50%);
+      mask: var(--grain-fine);
+    }
+  }
+  @media (width < 900px) {
+    .projects-index {
+      background:
+        radial-gradient(ellipse 96% 36% at 91% 5%, #fff7df, transparent),
+        radial-gradient(ellipse 93% 31% at 8% 1%, #ade7cd, transparent),
+        radial-gradient(ellipse 115% 40% at 97% 86%, #c2d7e6, transparent),
+        linear-gradient(156deg, #d3eedf, #edf1de 46%, #b1e3d4);
+    }
+    .projects-index::before {
+      content: none;
+    }
+    /* One crop per illustration, independent of copy length. */
+    .projects-index :global(.project-card)::before {
+      position: absolute;
+      content: '';
+      z-index: -1;
+      pointer-events: none;
+      inset: auto -6% 0;
+      height: min(100%, 325px);
+      background: url('/ridges.webp') left bottom / cover no-repeat;
+    }
+    .projects-index :global(.project-card:nth-child(3n + 2))::before {
+      background-position: center;
+    }
+    .projects-index :global(.project-card:nth-child(3n))::before {
+      background-position: right bottom;
+    }
+  }
+  @media (570px < width < 900px) {
+    /* Tablet rows have the illustration on the left and the copy on the right. */
+    .projects-index :global(.project-card)::before {
+      width: 50%;
+      mask-image: linear-gradient(to right, #000 14%, transparent 93%);
+    }
   }
   .projects-index .index-row {
     padding-block: clamp(26px, 2.7vw, 40px) clamp(32px, 3vw, 54px);

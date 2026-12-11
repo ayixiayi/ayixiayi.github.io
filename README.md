@@ -38,6 +38,7 @@ npm run dev
 
 ### 内容与站点功能
 
+- 首页项目区的远山由 `src/pages/ridges.webp.ts` 在构建时生成。它与画册共用噪声函数和默认种子。桌面三栏共享一幅山景，手机单列依次取左、中、右三段。
 - 首页依次展示双臂运动、项目、博客和近况。项目页展示所有公开案例，关于页按时间合并文章与项目里程碑。
 - 项目案例由 `src/pages/projects/[slug].astro` 渲染。HG-RLT 的接管回放、OpenMem 的中文分词和 MusicBarOs 的手势音量分别由 `InterventionReplay`、`TokenExample`、`GestureVolume` 提供。三个示例都在本地运行，不连接机械臂、数据库或摄像头。
 - 搜索索引在构建时生成到 `/search-index.json`，剥离 Markdown 语法后索引已发布文章、项目案例正文与画册图录；搜索在浏览器内执行。
