@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ProjectList from '../components/ProjectList.astro';
+import MotionViewer from '../components/MotionViewer.astro';
 import NowPlate from '../components/NowPlate.astro';
 import Icon from '../components/Icon.astro';
 import { site } from '../data/site';
@@ -36,76 +37,60 @@ const now = getNowData();
   </script>
   <main id="main">
     <section class="hero" aria-labelledby="intro-title">
-      <div class="hero-art">
-        <img
-          src="/images/soria-moria-1920.webp"
-          srcset="/images/soria-moria-960.webp 960w, /images/soria-moria-1920.webp 1920w"
-          sizes="(max-width: 740px) 115vw, 76vw"
-          alt="旅人拄杖站在山坡上，隔着雾望向山脊上发光的宫殿。"
-          width="1920"
-          height="1261"
-          fetchpriority="high"
-        />
-      </div>
-      <div class="hero-copy">
-        <p class="hero-subtitle">
-          SJTU 自动化 <span> / </span> {site.grade.en}
-        </p>
-        <h1 id="intro-title" class="hero-title">
-          ayixiayi<span class="signature-dot">.</span>
-        </h1>
-        <p class="hero-description">
-          我研究机器人如何从人的纠正中学习，
-          <br />
-          也写自己每天用的工具。
-        </p>
-        <div class="hero-actions">
-          <a href="#projects-title" class="hero-primary">
-            浏览项目 <Icon name="arrow" size={18} />
-          </a>
-          <a
-            href={site.github}
-            class="hero-github"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub <Icon name="external" size={16} />
+      <div class="container hero-grid">
+        <div class="light-field" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1 id="intro-title">
+            ayixiayi<span>.</span>
+          </h1>
+          <p class="hero-description">
+            <strong>上海交通大学自动化专业{site.grade.zh}学生。</strong>
+            我研究机器人如何从人的纠正中学习，
+            <br />
+            也写自己每天用的开发工具。
+          </p>
+          <span class="sr-only" lang="en">
+            SJTU · {site.grade.en}
+          </span>
+          <div class="hero-actions">
+            <a href="#projects-title" class="hero-primary">
+              浏览项目 <Icon name="arrow" size={17} />
+            </a>
+            <a href="/about/" class="hero-more">
+              关于我
+            </a>
+          </div>
+          <a class="featured-note" href="/projects/hg-rlt/">
+            <span>HG-RLT</span>
+            <i>//</i>
+            <span>
+              人接管后，哪些动作还属于策略？ <Icon name="arrow" size={14} />
+            </span>
           </a>
         </div>
+        <MotionViewer />
       </div>
-      <a class="art-credit" href="/plates/">
-        <span lang="en">
-          <i>Soria Moria</i> <span>·</span> Theodor Kittelsen, 1900
-        </span>
-        <span class="study-link">
-          <Icon name="compare" size={17} /> 原画与代码{' '}
-          <Icon name="arrow" size={16} />
-        </span>
-      </a>
     </section>
-    <div class="catalogue">
-      <section class="plate" aria-labelledby="projects-title">
-        <header class="plate-head" data-reveal>
-          <h2 id="projects-title" tabindex="-1">
-            项目
-          </h2>
-          <span class="section-note" lang="en">
-            Selected work
-          </span>
-          <a href="/projects/" class="plate-link">
-            全部项目 <Icon name="arrow" size={16} />
-          </a>
-        </header>
-        <ProjectList projects={featuredProjects} home />
-      </section>
-
-      <section class="plate" aria-labelledby="writing-title">
-        <header class="plate-head" data-reveal>
+    <section
+      class="container index-row projects-index"
+      aria-labelledby="projects-title"
+    >
+      <header class="index-title">
+        <h2 id="projects-title" tabindex="-1">
+          项目
+        </h2>
+        <p>从机器人的动作回放，到刷卡点歌的播放器。</p>
+        <a href="/projects/" class="text-link">
+          全部项目 <Icon name="arrow" size={16} />
+        </a>
+      </header>
+      <ProjectList projects={featuredProjects} home />
+    </section>
+    <section class="writing" aria-labelledby="writing-title">
+      <div class="container index-row">
+        <header class="index-title">
           <h2 id="writing-title">博客</h2>
-          <span class="section-note" lang="en">
-            Writing
-          </span>
-          <a href="/blog/" class="plate-link">
+          <a href="/blog/" class="text-link">
             全部文章 <Icon name="arrow" size={16} />
           </a>
         </header>
@@ -139,9 +124,268 @@ const now = getNowData();
           ))}
           {posts.length === 0 && <p class="muted">暂无文章。</p>}
         </div>
-      </section>
-
-      <NowPlate now={now} />
-    </div>
+      </div>
+    </section>
+    <NowPlate now={now} />
   </main>
 </BaseLayout>
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(#0f1312 74%, var(--ink));
+    overflow: clip;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 50% 50%;
+    align-items: center;
+    position: relative;
+    padding-top: calc(50px + clamp(68px, 6vw, 105px));
+    padding-bottom: clamp(68px, 6vw, 112px);
+  }
+  .hero-grid::after {
+    content: '';
+    position: absolute;
+    inset: 0 -2px 0 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+        circle at 1px 1px,
+        rgb(223 244 231 / 11%) 0.85px,
+        transparent 1px
+      )
+      0 0 / calc(25% - 0.5px) 8px;
+    mask-image: linear-gradient(to bottom, #000 65%, transparent);
+  }
+  .light-field {
+    position: absolute;
+    z-index: -2;
+    width: 92%;
+    aspect-ratio: 5 / 4;
+    top: clamp(-72px, calc(90px - 11vw), 0px);
+    left: -13%;
+    background: url(/orbit.webp) center/contain no-repeat;
+    mask-image: radial-gradient(
+      ellipse 47% 55% at 50% 48%,
+      black 82%,
+      transparent
+    );
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset: auto 0 0;
+    height: 24%;
+    background: linear-gradient(to bottom, transparent, var(--ink) 100%);
+    z-index: -1;
+  }
+  .hero-grid::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 34% 31% at 15% 46%,
+      rgb(8 17 16 / 70%),
+      transparent
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      black 12%,
+      black 76%,
+      transparent
+    );
+  }
+  .hero-copy {
+    position: relative;
+    padding: 0 var(--inset);
+    max-width: 96%;
+  }
+  h1 {
+    position: relative;
+    font: 310 clamp(70px, 7.16vw, 108px)/1.1 var(--font-sans);
+    letter-spacing: -0.055em;
+    margin: 0 0 0.29em -0.048em;
+    color: var(--snow);
+    padding-bottom: 0.1em;
+  }
+  h1 span {
+    color: var(--accent);
+  }
+  h1::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--inset) + 0.048em);
+    top: 0.18em;
+    bottom: 0.04em;
+    width: 1px;
+    background: #879d9788;
+  }
+  .hero-description {
+    font-size: clamp(18px, 1.55vw, 24px);
+    line-height: 1.56;
+    font-weight: 400;
+    letter-spacing: -0.018em;
+    max-width: 21.8em;
+    color: #b1bbb7;
+    text-shadow: 0 1px 6px #0b1715;
+  }
+  .hero-description strong {
+    display: block;
+    color: #f0f6f3;
+    font-weight: 500;
+  }
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 26px 0 19px;
+  }
+  .hero-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 15px;
+    min-height: 40px;
+    border-radius: 5px;
+    font-size: 15px;
+    font-weight: 500;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .hero-primary {
+    background: var(--accent);
+    color: #142a20;
+  }
+  .hero-primary svg {
+    transition: translate 0.2s;
+  }
+  .hero-primary:hover svg {
+    translate: 3px 0;
+  }
+  .hero-primary:hover {
+    background: #c7efd4;
+  }
+  .hero-more {
+    background: #0c161680;
+    border: 1px solid #ccebdd20;
+    color: var(--snow);
+  }
+  .hero-more:hover {
+    background: #20302c;
+  }
+  .featured-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #d7e3de;
+    min-height: 30px;
+    text-shadow: 0 1px 3px #0d1b19;
+  }
+  .featured-note span:first-child {
+    font: 12px var(--font-mono);
+    letter-spacing: 0.045em;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .featured-note i {
+    font: 12px var(--font-mono);
+    color: #9cb2aa;
+  }
+  .featured-note svg {
+    margin-top: -2px;
+  }
+  .featured-note:hover {
+    color: white;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .projects-index {
+    padding-top: clamp(30px, 3.6vw, 64px);
+  }
+  @media (min-width: 761px) and (max-width: 1080px) {
+    .hero-grid {
+      grid-template-columns: 46% 54%;
+    }
+    .hero-copy {
+      max-width: 100%;
+      padding-right: 24px;
+    }
+    .hero-description {
+      font-size: 17px;
+    }
+    .featured-note {
+      font-size: 12px;
+      gap: 6px;
+    }
+    .light-field {
+      width: 101%;
+      left: -19%;
+      top: 0;
+    }
+  }
+  @media (max-width: 760px) {
+    .hero-grid {
+      grid-template-columns: 1fr;
+      gap: 32px;
+      padding-top: 99px;
+      padding-bottom: 38px;
+    }
+    h1 {
+      font-size: clamp(62px, 15vw, 85px);
+      margin-bottom: 20px;
+    }
+    .hero-description {
+      font-size: clamp(17px, 4.5vw, 20px);
+      max-width: 23em;
+    }
+    .hero-copy {
+      max-width: none;
+    }
+    .hero-actions {
+      margin: 22px 0 15px;
+    }
+    .hero-grid::after {
+      background-size: calc(100% - 2px) 8px;
+    }
+    .light-field {
+      width: min(139%, 660px);
+      top: 46px;
+      left: 50%;
+      translate: -50% 0;
+      opacity: 0.76;
+    }
+    .featured-note {
+      font-size: 12px;
+      gap: 7px;
+    }
+    .hero-grid::before {
+      background: radial-gradient(
+        ellipse 78% 13% at 38% 29%,
+        #0d1917ba,
+        transparent
+      );
+    }
+    .featured-note span:first-child,
+    .featured-note i {
+      font-size: 11px;
+    }
+  }
+  @media (max-width: 375px) {
+    .hero-description {
+      font-size: clamp(15px, 4.7vw, 17px);
+    }
+    .featured-note {
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+    }
+  }
+</style>

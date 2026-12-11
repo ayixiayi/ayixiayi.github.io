@@ -36,54 +36,57 @@ test('the table of contents keeps the current section active between headings', 
   );
 });
 
-test('the header changes state only once while scrolling across its boundary', async ({
+test('the header stays at the top and search remains usable after scrolling', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/about/');
-  const boundary = await page.evaluate(async () => {
-    await document.fonts.ready;
-    const stage = document.querySelector<HTMLElement>('.chapter-band')!;
-    const header = document.querySelector<HTMLElement>('[data-header]')!;
-    return stage.offsetTop + stage.offsetHeight * 0.55 - header.offsetHeight;
-  });
-  const states: boolean[] = [];
-  for (let top = Math.floor(boundary) - 4; top <= boundary + 24; top += 1) {
-    states.push(
-      await page.evaluate(async (top) => {
-        scrollTo({ top, behavior: 'instant' });
-        // Allow the scroll event and the header's scheduled update to run.
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-        );
-        return document
-          .querySelector('[data-header]')!
-          .classList.contains('is-solid');
-      }, top),
-    );
-  }
-  expect(states[0]).toBe(false);
-  expect(states.at(-1)).toBe(true);
-  expect(states.slice(states.indexOf(true)).every(Boolean)).toBe(true);
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  await expect(header).toBeInViewport();
+  const start = await header.boundingBox();
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(header).toBeInViewport();
+  const end = await header.boundingBox();
+  expect(end!.y).toBeCloseTo(0, 0);
+  expect(end!.height).toBeCloseTo(start!.height, 0);
+  await header.getByRole('button', { name: '搜索站点' }).click();
+  await expect(page.getByRole('searchbox')).toBeFocused();
 });
 
-test('the header recalculates its boundary when the viewport is resized', async ({
+test('navigation reflows on resize, supports Escape and opens links with the keyboard', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 1200, height: 900 });
   await page.goto('/about/');
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    scrollTo({ top: 150, behavior: 'instant' });
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-    );
-  });
-  const header = page.locator('[data-header]');
-  await expect(header).not.toHaveClass(/is-solid/);
-  await page.setViewportSize({ width: 400, height: 900 });
-  await expect(header).toHaveClass(/is-solid/);
+  const nav = page.getByRole('navigation', { name: '主导航' });
+  const toggle = page.getByRole('button', { name: '展开导航' });
+  const current = nav.getByRole('link', { name: '关于' });
+  await expect(current).toHaveAttribute('aria-current', 'page');
+  await expect(toggle).toBeHidden();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav).toBeHidden();
+  await toggle.press('Enter');
+  await expect(
+    page.getByRole('banner').locator('button[aria-expanded="true"]'),
+  ).toBeVisible();
+  await expect(current).toBeInViewport();
+  await current.focus();
+  await page.keyboard.press('Escape');
+  await expect(nav).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+  await toggle.press('Enter');
+  await nav.getByRole('link', { name: '博客' }).press('Enter');
+  await expect(page).toHaveURL('/blog/');
+  await expect(nav).toBeHidden();
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(nav.getByRole('link', { name: '博客' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
 });
 
 test('adjacent articles follow the published timeline', async ({ page }) => {

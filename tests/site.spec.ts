@@ -14,6 +14,9 @@ test('navigation is limited to content sections without decorative copy', async 
 }) => {
   expect(existsSync('dist-test/art/index.html')).toBe(false);
   await page.goto('/');
+  if (page.viewportSize()!.width <= 760) {
+    await page.getByRole('button', { name: '展开导航' }).click();
+  }
   await expect(
     page.getByRole('navigation', { name: '主导航' }).getByRole('link'),
   ).toHaveText(['项目', '博客', '画册', '关于']);
@@ -178,9 +181,12 @@ test('the identity is updated without changing the author’s writing', async ({
   // The grade is derived from the enrolment year, so earlier grades must not linger.
   const grade = standing();
   const earlier = grades.slice(0, grades.indexOf(grade));
-  await expect(
-    page.getByText(new RegExp(`SJTU 自动化.*${grade.en}`)),
-  ).toBeVisible();
+  const intro = page.locator('.hero');
+  await expect(intro.getByRole('heading', { level: 1 })).toContainText(
+    'ayixiayi',
+  );
+  await expect(intro).toContainText(/SJTU|上海交通大学/);
+  await expect(intro).toContainText(grade.en);
   for (const { en } of earlier)
     await expect(page.locator('main')).not.toContainText(en);
   await page.goto('/about/');
@@ -299,35 +305,35 @@ test('article contents link to real heading anchors', async ({ page }) => {
   await expect(page.locator('time')).toHaveAttribute('datetime', /2026-03-24/);
 });
 
-test('the site remains readable and navigable without JavaScript', async ({
-  browser,
-  baseURL,
-}) => {
-  const context = await browser.newContext({
-    baseURL,
-    javaScriptEnabled: false,
+test.describe('navigation without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the gallery and blog are reachable via visible links', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const nav = page.getByRole('navigation', { name: '主导航' });
+    await expect(nav.getByRole('link')).toHaveText([
+      '项目',
+      '博客',
+      '画册',
+      '关于',
+    ]);
+    await nav.getByRole('link', { name: '画册' }).click();
+    await expect(page).toHaveURL('/plates/');
+    const poster = page.locator('[data-art-fallback]');
+    const original = page.locator('.original');
+    await expect(poster).toBeVisible();
+    await expect(original).toBeVisible();
+    const top = await original.boundingBox();
+    expect((await poster.boundingBox())!.y).toBeGreaterThanOrEqual(
+      top!.y + top!.height - 1,
+    );
+    await nav.getByRole('link', { name: '博客' }).click();
+    await expect(
+      page.getByRole('link', { name: new RegExp(publishedTitle) }),
+    ).toBeVisible();
   });
-  const page = await context.newPage();
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.locator('.hero-art img')).toBeVisible();
-  await page.getByRole('link', { name: /原画与代码/ }).click();
-  const poster = page.locator('[data-art-fallback]');
-  const original = page.locator('.original');
-  await expect(poster).toBeVisible();
-  await expect(original).toBeVisible();
-  const top = await original.boundingBox();
-  expect((await poster.boundingBox())!.y).toBeGreaterThanOrEqual(
-    top!.y + top!.height - 1,
-  );
-  await page
-    .getByRole('navigation', { name: '主导航' })
-    .getByRole('link', { name: '博客' })
-    .click();
-  await expect(
-    page.getByRole('link', { name: new RegExp(publishedTitle) }),
-  ).toBeVisible();
-  await context.close();
 });
 
 test('feeds and metadata use the existing custom domain', async ({
@@ -341,8 +347,13 @@ test('feeds and metadata use the existing custom domain', async ({
   );
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
     'content',
-    'https://www.ayixiayi.com/images/landscape.webp',
+    'https://www.ayixiayi.com/cover.png',
   );
+  const cover = await request.get('/cover.png');
+  expect(cover.ok()).toBe(true);
+  expect(cover.headers()['content-type']).toContain('image/png');
+  const png = await cover.body();
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
   for (const path of [
     '/rss.xml',
     '/sitemap-index.xml',

@@ -81,16 +81,18 @@ test('search index strips Markdown syntax from article body text', async ({
   expect(published!.text).not.toContain('## ');
 });
 
-test('About first paragraph sits cleanly below the chapter banner', async ({
+test('About first paragraph sits cleanly below the chapter heading', async ({
   page,
 }) => {
   await page.goto('/about/');
-  const band = await page.locator('.chapter-band').boundingBox();
+  const chapter = await page.locator('.about-page .chapter').boundingBox();
   const firstParagraph = await page
     .locator('.about-page .prose p')
     .first()
     .boundingBox();
-  expect(band).not.toBeNull();
+  expect(chapter).not.toBeNull();
   expect(firstParagraph).not.toBeNull();
-  expect(firstParagraph!.y).toBeGreaterThanOrEqual(band!.y + band!.height);
+  expect(firstParagraph!.y).toBeGreaterThanOrEqual(
+    chapter!.y + chapter!.height,
+  );
 });

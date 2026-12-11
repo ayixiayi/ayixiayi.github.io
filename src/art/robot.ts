@@ -1,0 +1,467 @@
+// A small two-link IK study for the home page. Coordinates are illustrative,
+// independent of the machine's URDF and the recorded HG-RLT training data.
+import {
+  AmbientLight,
+  BoxGeometry,
+  BufferGeometry,
+  CanvasTexture,
+  CatmullRomCurve3,
+  CircleGeometry,
+  CylinderGeometry,
+  DirectionalLight,
+  DoubleSide,
+  Group,
+  HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhongMaterial,
+  OrthographicCamera,
+  PlaneGeometry,
+  RingGeometry,
+  Scene,
+  SphereGeometry,
+  TubeGeometry,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+type Point = [number, number, number];
+export type View = 'iso' | 'front' | 'top';
+const PI = Math.PI;
+const smooth = (x: number) => {
+  const v = Math.min(1, Math.max(0, x));
+  return v * v * (3 - 2 * v);
+};
+const vec = (a: Point) => new Vector3(...a);
+const linkA = 1.56,
+  linkB = 1.45,
+  shoulderY = 0.64,
+  wristDrop = 0.83;
+const X = 2.13,
+  Z = -0.46;
+const cubeSize = 0.36;
+
+// Forward and return traversals share a continuous pick, lift and place path.
+function pathAt(t: number, side: number): Point {
+  const s = smooth(t);
+  return [
+    side * (1.23 - 0.83 * s),
+    0.19 + 0.8 * Math.sin(PI * s),
+    0.94 - 1.09 * s + 0.13 * Math.sin(PI * s),
+  ];
+}
+
+export function mountRobot(canvas: HTMLCanvasElement) {
+  const renderer = new WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'low-power',
+  });
+  const scene = new Scene();
+  const camera = new OrthographicCamera(-3.35, 3.35, 1.7, -1.7, 0.1, 60);
+  const geos = new Set<BufferGeometry>();
+  const mats = new Set<Material>();
+  const own = <T extends Material>(m: T) => {
+    mats.add(m);
+    return m;
+  };
+  const solid = (hex: string, shininess = 32, specular = '#303536') =>
+    own(new MeshPhongMaterial({ color: hex, specular, shininess }));
+  const bright = (hex: string) => own(new MeshBasicMaterial({ color: hex }));
+  const ceramic = solid('#d4dede', 46, '#888f97'),
+    aluminum = solid('#939f9e', 55, '#a8b5c0');
+  const dark = solid('#252e32', 28, '#303439'),
+    rubber = solid('#101618', 15, '#15191d'),
+    black = solid('#1b2225', 35);
+  const groups = (host: Group | Scene, pos: Point) => {
+    const group = new Group();
+    group.position.set(...pos);
+    host.add(group);
+    return group;
+  };
+  const mesh = (
+    host: Group | Scene,
+    g: BufferGeometry,
+    m: Material,
+    p: Point,
+  ) => {
+    geos.add(g);
+    const part = new Mesh(g, m);
+    part.position.set(...p);
+    host.add(part);
+    return part;
+  };
+  const box = (
+    host: Group | Scene,
+    m: Material,
+    p: Point,
+    b: Point,
+    round = 0,
+  ) =>
+    mesh(
+      host,
+      round ? new RoundedBoxGeometry(...b, 2, round) : new BoxGeometry(...b),
+      m,
+      p,
+    );
+  const cyl = (
+    host: Group,
+    m: Material,
+    p: Point,
+    r: number,
+    h: number,
+    axis: 'y' | 'z' | 'x' = 'y',
+    n = 32,
+  ) => {
+    const obj = mesh(host, new CylinderGeometry(r, r, h, n), m, p);
+    if (axis === 'z') obj.rotation.x = PI / 2;
+    if (axis === 'x') obj.rotation.z = PI / 2;
+    return obj;
+  };
+  const tube = (
+    host: Scene | Group,
+    points: Point[],
+    r: number,
+    m: Material,
+  ) => {
+    const curve = new CatmullRomCurve3(points.map(vec));
+    return mesh(host, new TubeGeometry(curve, 40, r, 7, false), m, [0, 0, 0]);
+  };
+  const plane = (
+    g: BufferGeometry,
+    m: Material,
+    x: number,
+    y: number,
+    z: number,
+  ) => {
+    const plane = mesh(scene, g, m, [x, y, z]);
+    plane.rotation.x = -PI / 2;
+    return plane;
+  };
+  const bulb = (p: Point, level: number, color: string) => {
+    const light = new DirectionalLight(color, level);
+    light.position.set(...p);
+    scene.add(light);
+  };
+  scene.add(
+    new HemisphereLight(0xe7f7ff, 0x546362, 1.15),
+    new AmbientLight(0xf5f7ff, 0.24),
+  );
+  bulb([-4, 7, 4], 1.8, '#fbf9f3');
+  bulb([1, 3, -4], 2.1, '#b9ece1');
+  bulb([5, 1, 2], 0.42, '#e6e5ff');
+
+  // Fade an actual world-space grid out toward the edges, without a horizon.
+  const gridPoints: Vector3[] = [];
+  for (let i = -20; i <= 20; i++) {
+    const d = i * 0.4;
+    gridPoints.push(
+      new Vector3(d, 0, -8),
+      new Vector3(d, 0, 8),
+      new Vector3(-8, 0, d),
+      new Vector3(8, 0, d),
+    );
+  }
+  const grid = new BufferGeometry().setFromPoints(gridPoints);
+  geos.add(grid);
+  const gridMat = own(
+    new LineBasicMaterial({
+      color: 0x91b0ab,
+      opacity: 0.135,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  scene.add(new LineSegments(grid, gridMat));
+  const tex = document.createElement('canvas');
+  tex.width = tex.height = 128;
+  const ctx = tex.getContext('2d')!;
+  const shade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  shade.addColorStop(0, '#000e');
+  shade.addColorStop(0.46, '#0006');
+  shade.addColorStop(1, '#0000');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, 128, 128);
+  const texture = new CanvasTexture(tex);
+  const shadow = (x: number, z: number, size: number) => {
+    const mat = own(
+      new MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    return plane(new PlaneGeometry(size, size), mat, x, 0.01, z);
+  };
+  function robot(side: number, accent: string, block: string) {
+    const glow = bright(accent),
+      dot = bright('#e6fbf5');
+    const mount = groups(scene, [X * side, 0, Z]);
+    mount.scale.x = -side;
+    shadow(X * side, Z, 1.78);
+    // Anchor plate, drive unit, and bearing collar.
+    box(mount, black, [0, 0.06, 0], [0.79, 0.12, 0.76], 0.045);
+    cyl(mount, dark, [0, 0.15, 0], 0.345, 0.12);
+    cyl(mount, aluminum, [0, 0.219, 0], 0.306, 0.03);
+    cyl(mount, glow, [0, 0.246, 0], 0.294, 0.022);
+    for (const x of [-0.32, 0.32])
+      for (const z of [-0.3, 0.3])
+        cyl(mount, aluminum, [x, 0.126, z], 0.031, 0.027, 'y', 6);
+    const yaw = groups(mount, [0, 0, 0]);
+    cyl(yaw, ceramic, [0, 0.356, 0], 0.29, 0.19);
+    box(yaw, ceramic, [0, 0.49, 0], [0.49, 0.39, 0.445], 0.075);
+    const joint = (host: Group, r: number, z: number) => {
+      cyl(host, dark, [0, 0, 0], r, z, 'z');
+      for (const face of [-1, 1]) {
+        const cover = groups(host, [0, 0, face * z * 0.5]);
+        cover.scale.z = face;
+        cyl(cover, ceramic, [0, 0, 0], r * 0.97, 0.06, 'z');
+        cyl(cover, aluminum, [0, 0, 0.038], r * 0.76, 0.028, 'z');
+        cyl(cover, black, [0, 0, 0.063], r * 0.676, 0.034, 'z');
+        cyl(cover, glow, [0, 0, 0.082], r * 0.5, 0.006, 'z');
+        cyl(cover, dark, [0, 0, 0.088], r * 0.425, 0.013, 'z');
+        cyl(cover, rubber, [0, 0, 0.098], r * 0.15, 0.012, 'z', 6);
+      }
+    };
+    const upper = groups(yaw, [0, shoulderY, 0]);
+    joint(upper, 0.25, 0.48);
+    const forearm = groups(upper, [linkA, 0, 0]);
+    joint(forearm, 0.222, 0.41);
+    const wrist = groups(forearm, [linkB, 0, 0]);
+    joint(wrist, 0.169, 0.31);
+    function beam(g: Group, length: number, w: number) {
+      box(g, ceramic, [length / 2, 0, 0], [length - 0.11, w, w * 0.96], 0.073);
+      for (const f of [-1, 1]) {
+        box(
+          g,
+          aluminum,
+          [length * 0.5, 0, f * w * 0.478],
+          [length - 0.545, w * 0.48, 0.025],
+          0.012,
+        );
+        box(
+          g,
+          dark,
+          [length * 0.5, 0, f * (w * 0.478 + 0.012)],
+          [length - 0.6, w * 0.39, 0.026],
+          0.012,
+        );
+        box(
+          g,
+          black,
+          [length * 0.5, 0, f * (w * 0.478 + 0.026)],
+          [length - 0.69, w * 0.28, 0.012],
+          0.005,
+        );
+        box(
+          g,
+          glow,
+          [length * 0.29, 0, f * (w * 0.478 + 0.034)],
+          [0.095, 0.019, 0.008],
+        );
+        for (let i = 0; i < 5; i++)
+          box(
+            g,
+            aluminum,
+            [length * 0.642 + i * 0.032, 0, f * (w * 0.478 + 0.034)],
+            [0.011, 0.064, 0.007],
+          );
+      }
+      tube(
+        g,
+        [
+          [0.08, w * 0.3, 0],
+          [0.24, w * 0.76, 0],
+          [length * 0.45, w * 0.8, 0],
+          [length - 0.235, w * 0.79, 0],
+          [length - 0.115, w * 0.22, 0],
+        ],
+        0.028,
+        rubber,
+      );
+      for (const x of [0.3, length - 0.32])
+        box(g, dark, [x, w * 0.62, 0], [0.056, w * 0.31, 0.095], 0.014);
+    }
+    beam(upper, linkA, 0.335);
+    beam(forearm, linkB, 0.274);
+    cyl(wrist, ceramic, [0, -0.17, 0], 0.148, 0.24);
+    cyl(wrist, black, [0, -0.294, 0], 0.157, 0.1);
+    cyl(wrist, glow, [0, -0.349, 0], 0.148, 0.013);
+    cyl(wrist, aluminum, [0, -0.38, 0], 0.146, 0.044);
+    const grip = groups(wrist, [0, -0.403, 0]);
+    box(grip, dark, [0, -0.077, 0], [0.49, 0.16, 0.215], 0.024);
+    box(grip, rubber, [0, -0.15, 0], [0.51, 0.04, 0.185]);
+    box(grip, glow, [0, -0.073, 0.112], [0.112, 0.019, 0.008]);
+    const fingers = [-1, 1].map((f) => {
+      const finger = groups(grip, [0, 0, 0]);
+      box(finger, aluminum, [0, -0.215, 0], [0.064, 0.17, 0.132], 0.012);
+      box(finger, dark, [0, -0.394, 0], [0.067, 0.222, 0.125], 0.01);
+      box(
+        finger,
+        rubber,
+        [-f * 0.037, -0.428, 0],
+        [0.022, 0.133, 0.123],
+        0.006,
+      );
+      return finger;
+    });
+    const cube = box(
+      scene,
+      solid(block, 21, '#3c3430'),
+      [0, 0, 0],
+      [cubeSize, cubeSize, cubeSize],
+      0.02,
+    );
+    const contact = shadow(0, 0, 1.03);
+    // Target footprints and the two planned trajectories.
+    for (const t of [0, 1]) {
+      const [x, , z] = pathAt(t, side);
+      const m = own(
+        new MeshBasicMaterial({
+          color: accent,
+          transparent: true,
+          opacity: 0.54,
+          side: DoubleSide,
+        }),
+      );
+      plane(new RingGeometry(0.315, 0.326, 48), m, x, 0.012, z);
+      plane(
+        new CircleGeometry(0.295, 48),
+        own(
+          new MeshBasicMaterial({
+            color: accent,
+            transparent: true,
+            opacity: 0.05,
+          }),
+        ),
+        x,
+        0.009,
+        z,
+      );
+    }
+    const arc = Array.from({ length: 32 }, (_, i) => pathAt(i / 31, side));
+    tube(
+      scene,
+      arc,
+      0.008,
+      own(
+        new MeshBasicMaterial({
+          color: accent,
+          opacity: 0.76,
+          transparent: true,
+        }),
+      ),
+    );
+    for (let i = 1; i < 18; i++) {
+      const k = i / 18;
+      mesh(
+        scene,
+        new SphereGeometry(i % 3 === 0 ? 0.021 : 0.013, 8, 6),
+        i % 3 === 0 ? dot : glow,
+        pathAt(k, side),
+      );
+    }
+    return (u: number) => {
+      // Raising the wrist when the jaws are open keeps the object on the table.
+      const phase = 1 - Math.abs(2 * u - 1);
+      const t = (phase - 0.18) / 0.64;
+      const open = smooth((0.17 - Math.min(phase, 1 - phase)) / 0.1);
+      const lift = 0.27 * smooth((0.11 - Math.min(phase, 1 - phase)) / 0.11);
+      const [x, y, z] = pathAt(t, side);
+      cube.position.set(x, y, z);
+      contact.position.set(x, 0.008, z);
+      contact.material.opacity = 0.84 - y * 0.57;
+      const dx = X - side * x,
+        dz = z - Z;
+      const d = Math.hypot(dx, dz),
+        rise = y + wristDrop + lift - shoulderY;
+      const cosine =
+        (d * d + rise * rise - linkA * linkA - linkB * linkB) /
+        (2 * linkA * linkB);
+      const q2 = -Math.acos(Math.min(1, Math.max(-1, cosine)));
+      const q1 =
+        Math.atan2(rise, d) -
+        Math.atan2(linkB * Math.sin(q2), linkA + linkB * Math.cos(q2));
+      yaw.rotation.y = -Math.atan2(dz, dx);
+      upper.rotation.z = q1;
+      forearm.rotation.z = q2;
+      wrist.rotation.z = -q1 - q2;
+      grip.rotation.y = -yaw.rotation.y;
+      fingers.forEach(
+        (finger, i) =>
+          (finger.position.x = (i ? 1 : -1) * (0.224 + 0.084 * open)),
+      );
+    };
+  }
+  const left = robot(-1, '#8cedc6', '#f0a557');
+  const right = robot(1, '#b0beff', '#a3a5ee');
+  const views = { iso: [-0.34, 0.34], front: [0, 0.066], top: [0, 1.569] };
+  let bearing = views.iso[0],
+    elevation = views.iso[1],
+    frame = 0.26;
+  let aspect = 2;
+  const draw = () => {
+    left(frame);
+    right((frame + 0.083) % 1);
+    const distance = 14,
+      hh = Math.max(1.62, 3.4 / aspect);
+    camera.left = -(camera.right = hh * aspect);
+    camera.bottom = -(camera.top = hh);
+    const focus = new Vector3(0, 1.28 * Math.cos(elevation), 0.03);
+    camera.position
+      .set(
+        Math.sin(bearing) * Math.cos(elevation),
+        Math.sin(elevation),
+        Math.cos(bearing) * Math.cos(elevation),
+      )
+      .multiplyScalar(distance)
+      .add(focus);
+    camera.lookAt(focus);
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  };
+  return {
+    resize(width: number, height: number) {
+      if (!width || !height) return;
+      aspect = width / height;
+      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      renderer.setSize(width, height, false);
+      draw();
+    },
+    basis() {
+      const origin = new Vector3(0, 0, 0).project(camera);
+      return [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1],
+      ].map(([x, y, z]) => {
+        const a = new Vector3(x, y, z).project(camera).sub(origin);
+        return [a.x * camera.right, -a.y * camera.top];
+      });
+    },
+    setTime(u: number) {
+      frame = u;
+      draw();
+    },
+    view(id: View) {
+      [bearing, elevation] = views[id];
+      draw();
+    },
+    orbit(x: number, y: number) {
+      bearing += x;
+      elevation = Math.min(1.56, Math.max(0.035, elevation + y));
+      draw();
+    },
+    dispose() {
+      texture.dispose();
+      geos.forEach((g) => g.dispose());
+      mats.forEach((m) => m.dispose());
+      renderer.dispose();
+    },
+  };
+}

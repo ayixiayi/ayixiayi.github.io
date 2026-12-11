@@ -5,348 +5,368 @@ interface Props {
 }
 const { motif, class: className } = Astro.props;
 
-// Group the closely spaced engraving marks into one SVG path per surface.
-const marks = (count: number, line: (i: number) => string) =>
-  Array.from({ length: count }, (_, i) => line(i)).join(' ');
-const gold = 'var(--gold)';
-const paper = 'var(--print)';
-const ink = 'currentColor';
-const joints = [
-  [64, 111, 14],
-  [90, 35, 13],
-  [139, 89, 9],
+// Multiple projects can use the same motif. Keep SVG paint servers local.
+const panel = 'surface-' + crypto.randomUUID();
+const surface = 'url(#' + panel + ')';
+const mint = '#a9d8ba';
+const blue = '#91b8ef';
+const lilac = '#c1aaed';
+const coral = '#f1b597';
+const peaks = [
+  6, 12, 19, 9, 14, 22, 12, 8, 15, 11, 6, 4, 10, 18, 25, 15, 7, 13, 18, 8, 4, 9,
+  7, 13, 20, 15, 21, 12, 8, 12, 6, 9, 5,
 ];
-const nodes = [
-  [98, 54, ink],
-  [127, 44, ink],
-  [146, 61, gold],
-  [173, 28, ink],
-  [179, 48, gold],
-  [177, 74, ink],
-  [205, 60, gold],
-  [228, 40, ink],
-  [255, 54, ink],
-] as const;
 ---
 
 <div class:list={['project-visual', motif, className]} aria-hidden="true">
   <svg
-    viewBox="0 0 360 170"
+    viewBox="0 0 300 168"
     preserveAspectRatio="xMidYMid meet"
     fill="none"
     stroke-linejoin="round"
     stroke-linecap="round"
     focusable="false"
   >
-    <g opacity=".42" stroke-width=".65">
-      <path d="M17 85h10m-5-5v10m311-5h10m-5-5v10M176 10h8m-4-4v8m-4 146h8m-4-4v8" />
-      <path d="M33 85h294M180 19v132" stroke-dasharray="7 4 1 4" opacity=".5" />
-    </g>
+    <defs>
+      <linearGradient id={panel} x1="0" y1="0" x2=".2" y2="1">
+        <stop stop-color="#323635" />
+        <stop offset="1" stop-color="#222524" />
+      </linearGradient>
+    </defs>
 
     {motif === 'robot' && (
       <g>
-        <path
-          d="M28 149h304M45 35h270M180 29v103"
-          stroke-width=".6"
-          opacity=".4"
-          stroke-dasharray="3 4"
+        {/* Schematic trajectories, with the first human action at step 53. */}
+        <rect
+          class="shadow"
+          x="22"
+          y="15"
+          width="246"
+          height="128"
+          rx="10"
+          fill="#141716"
+          stroke="#080b0a"
         />
-        {['translate(0)', 'translate(360) scale(-1 1)'].map((transform) => (
-          <g transform={transform}>
-            <g opacity=".5" stroke-width=".7">
-              <path
-                d="M64 155V15m-27 96h93m-90 31h103"
-                stroke-dasharray="6 4 1 4"
-              />
-              <path d="M38 56a81 81 0 0 1 82-4M54 22a94 94 0 0 1 98 52" />
-              <path
-                d="M81 17a76 76 0 0 1 86 56"
-                stroke-dasharray=".8 3"
-                stroke-width="2.5"
-              />
-            </g>
-            {/* Cable, pedestal and coaxial shoulder bearing. */}
-            <path
-              d="M55 121C28 110 50 92 53 76S57 25 78 29M54 124C23 111 47 92 50 76S54 21 80 26"
-              stroke-width=".8"
-            />
-            <g fill={paper}>
-              <path d="M51 111v25H77v-25M47 136v8h34v-8zM42 144h44v5H42z" />
-              <path
-                d="M53 131h22m-18-8v12m14-12v12M44 146h40"
-                stroke-width=".65"
-              />
-              <path
-                d={marks(10, (i) => `M${49 + i * 2} 138v4`)}
-                opacity=".72"
-              />
-              {/* Both links are drafted in their own axial coordinate system. */}
-              <g transform="translate(64 111) rotate(-71.1)">
-                <path d="M0-11h16l8 3h35l6-2h15v20H65l-6-2H24l-8 3H0z" />
-                <path
-                  d="M17-9v18m5-16V7m39-14V7m4-16V9M27-5h29m0 4H26v6h30z"
-                  stroke-width=".7"
-                />
-                <path
-                  d={marks(13, (i) => `M${27 + 2 * i} 4l2-4`)}
-                  opacity=".65"
-                  stroke-width=".75"
-                />
-              </g>
-              <g transform="translate(90 35) rotate(47.8)">
-                <path d="M0-10h19l6 3h29l8 1h11V6H62l-8 1H25l-6 3H0Z" />
-                <path
-                  d="M17-10v20m3-18V8M25-4h30L51 0H25zM27 4h24m5-10V6m4-12V6"
-                  stroke-width=".8"
-                />
-                <path
-                  d="M15-11c13-15 34-3 43 4m-40-4c13-10 28-2 38 4"
-                  fill="none"
-                  stroke-width=".85"
-                />
-                <path d="M23-7V7" stroke={gold} stroke-width="2" />
-              </g>
-              <path d="M140 83h9v-2h5v16h-5v-2h-9zM151 85h6v8h-6z" />
-              <path d="M149 83v12m3-12v12" stroke-width=".65" />
-            </g>
-            {joints.map(([x, y, r]) => (
-              <g transform={`translate(${x} ${y})`}>
-                <circle r={r} fill={paper} stroke-width="1.35" />
-                <circle r={r - 2.5} stroke-dasharray="1 2" opacity=".7" />
-                <circle
-                  r={r * 0.55}
-                  fill={ink}
-                  fill-opacity=".13"
-                  stroke-width=".8"
-                />
-                <circle r={r * 0.3} stroke={gold} />
-                <path d="M-1.5 0h3M0-1.5v3" stroke-width=".65" />
-              </g>
-            ))}
-            <g class="fingers" fill={paper}>
-              <path d="M154 83l5-5v-7h17v5h-12v6l-6 6h-4zM154 95l5 5v7h17v-5h-12v-6l-6-6h-4z" />
-              <path d="M157 84l5-5v-5h5m-10 20l5 5v5h5" stroke-width=".7" />
-              <path d="M169 76h7m-7 26h7" stroke={gold} stroke-width="1.6" />
-            </g>
-          </g>
-        ))}
-        <g stroke={gold} fill={gold}>
-          <path d="M168 79h24v20h-24z" fill-opacity=".16" />
+        <rect
+          x="22.5"
+          y="15.5"
+          width="245"
+          height="127"
+          rx="9.5"
+          stroke="#fff"
+          stroke-opacity=".12"
+        />
+        <path d="M23 45h244" stroke="#2a2e2c" />
+        <path d="M35 31h4l2-6 4 11 2-5h4" stroke={mint} stroke-width="1.45" />
+        <text x="57" y="34">
+          关节轨迹
+        </text>
+        <text x="254" y="34" class="mono" text-anchor="end">
+          SIM
+        </text>
+        <g stroke="#c1d7cd" stroke-opacity=".1" stroke-width=".75">
+          {[56, 77, 98, 119].map((y) => (
+            <path d={'M35 ' + y + 'H255'} />
+          ))}
+          {[56, 97, 138, 179, 220].map((x) => (
+            <path d={'M' + x + ' 55V128'} />
+          ))}
+        </g>
+        <path d="M179 49h76v80h-76Z" fill={coral} opacity=".045" />
+        <g stroke-width="1.75">
           <path
-            d="M171 82h18v14h-18z"
-            fill="none"
-            opacity=".65"
-            stroke-width=".55"
+            d="M35 103C56 103 60 98 74 80S103 57 117 73S134 104 148 99S167 76 179 74"
+            stroke={mint}
           />
           <path
-            d={marks(4, (i) => `M${173 + i * 3} 94l5-10`)}
-            stroke-width=".65"
+            d="M35 82C66 82 67 118 94 114S121 81 142 84S163 106 179 106"
+            stroke={blue}
           />
+          <path d="M179 74C200 70 199 53 220 58S236 77 255 77" stroke={coral} />
+          <path
+            d="M179 106C211 106 206 85 232 85L255 86"
+            stroke={lilac}
+            opacity=".85"
+          />
+        </g>
+        <path d="M179 49v74" stroke={coral} stroke-dasharray="2 3" />
+        <circle
+          class="halo"
+          cx="179"
+          cy="74"
+          r="10"
+          fill={coral}
+          opacity=".16"
+        />
+        <circle
+          cx="179"
+          cy="74"
+          r="4"
+          fill={coral}
+          stroke="#261d1b"
+          stroke-width="1.5"
+        />
+        <circle cx="179" cy="106" r="3" fill={lilac} stroke="#17141d" />
+        <g class="float">
+          <rect
+            class="shadow"
+            x="164"
+            y="117"
+            width="116"
+            height="33"
+            rx="8"
+            fill={surface}
+            stroke="#474946"
+          />
+          <path
+            d="M177 129v6m4-9v12m4-10v8"
+            stroke={coral}
+            stroke-width="1.6"
+          />
+          <text x="195" y="138">
+            人工接管
+          </text>
+          <text x="251" y="138" class="mono" style={{ fill: coral }}>
+            53
+          </text>
         </g>
       </g>
     )}
 
     {motif === 'memory' && (
       <g>
-        <g opacity=".46" stroke-width=".7" stroke-dasharray="4 3">
-          <path d="M60 41v88m240-88v88M44 46l150 52M316 46L166 98M49 114l130-46 132 46" />
-          <path d="M81 39v88m198-88v88M98 36v99m157-99v99" />
-        </g>
-        {[2, 1, 0].map((layer) => (
-          <g transform={`translate(0 ${layer * 27})`}>
-            <g class:list={['sheet', { lift: layer === 0, drop: layer === 2 }]}>
-              <path d="M60 55l120-41 120 41v4l-120 41L60 59Z" fill={paper} />
-              <path
-                d="M60 55l120 41 120-41m-120 41v4M67 55l113-38 113 38-113 38Z"
-                opacity=".66"
-                stroke-width=".65"
-              />
-              <path
-                d="M60 55l120 41v4L60 59Z"
-                fill={ink}
-                fill-opacity=".23"
-                stroke-width=".6"
-              />
-              <path
-                d={marks(21, (i) => `M${190 + 5 * i} ${93 - 1.7 * i}l-2 3`)}
-                stroke-width=".7"
-              />
-              <g
-                transform="matrix(1 .34 -1 .34 180 20.32)"
-                stroke-width=".7"
-                opacity=".3"
-              >
-                <path
-                  d={marks(13, (i) => `M${i * 8.5} 0v102M0 ${i * 8.5}h102`)}
-                />
-              </g>
-              <path
-                d="M98 54l29-10 19 17 33-13-6-20-46 16 52 4 49-8 27 14-50 6-26-12-2 26-31-13-48-7M173 28l55 12-23 20-28 14"
-                stroke-width=".9"
-              />
-              <path
-                d="M98 54l48 7 33-13 26 12 50-6"
-                stroke={gold}
-                stroke-width="1.6"
-              />
-              {nodes
-                .filter(([, y]) => layer === 0 || y === 54)
-                .map(([x, y, color]) => (
-                  <g transform={`translate(${x} ${y})`} stroke={color}>
-                    <ellipse rx="5.5" ry="3.2" fill={paper} stroke-width=".8" />
-                    <ellipse rx="2.7" ry="1.5" fill={color} stroke="none" />
-                  </g>
-                ))}
-            </g>
-          </g>
-        ))}
-        <path
-          d="M60 60v46m240-46v46M180 100v51"
-          stroke-dasharray="2 3"
-          stroke={gold}
+        <rect
+          x="51"
+          y="17"
+          width="184"
+          height="84"
+          rx="9"
+          fill="#242725"
+          stroke="#343835"
         />
+        <rect
+          x="38"
+          y="24"
+          width="210"
+          height="84"
+          rx="9"
+          fill="#272a29"
+          stroke="#404341"
+        />
+        <rect
+          x="25"
+          y="32"
+          width="236"
+          height="98"
+          rx="10"
+          class="shadow"
+          fill="#181b1a"
+          stroke="#424643"
+        />
+        <g stroke={lilac} stroke-width="1.3" transform="translate(48 54)">
+          <ellipse rx="7" ry="3" cy="-4" />
+          <path d="M-7-4v9a7 3 0 0 0 14 0v-9M-7 .5a7 3 0 0 0 14 0" />
+        </g>
+        <text x="64" y="59">
+          OpenMem
+        </text>
+        <text x="246" y="58" text-anchor="end" class="mono">
+          SQLite
+        </text>
+        <path d="M40 70h206" stroke="#303432" />
+        <text x="41" y="95" font-size="14">
+          用户偏好<tspan fill={mint}>中文回答</tspan>
+        </text>
+        <g class="float">
+          <rect
+            class="shadow"
+            x="75"
+            y="108"
+            width="203"
+            height="42"
+            rx="9"
+            fill={surface}
+            stroke="#474c49"
+          />
+          <g stroke="#ced4d0" stroke-width="1.55">
+            <circle cx="95" cy="128" r="6" />
+            <path d="M99.5 132.5l4.5 4.5" />
+          </g>
+          {['中文', '文回', '回答'].map((token, i) => (
+            <g
+              transform={'translate(' + (115 + 51 * i) + ' 117)'}
+              fill={[mint, lilac, blue][i]}
+            >
+              <rect width="44" height="24" rx="5" fill-opacity=".13" />
+              <text class="token" x="22" y="16.5" text-anchor="middle">
+                {token}
+              </text>
+            </g>
+          ))}
+        </g>
       </g>
     )}
 
     {motif === 'music' && (
       <g>
-        <path
-          d="M44 19h271M44 151h271M67 10v150M293 10v150"
-          stroke-dasharray="4 4"
-          stroke-width=".6"
-          opacity=".42"
-        />
         <rect
-          x="67"
-          y="19"
-          width="226"
-          height="132"
-          rx="3"
-          fill={paper}
-          stroke-width="1.2"
+          class="shadow"
+          x="25"
+          y="16"
+          width="216"
+          height="134"
+          rx="11"
+          fill={surface}
+          stroke="#454a47"
         />
-        <rect
-          x="70"
-          y="22"
-          width="220"
-          height="126"
-          rx="2"
-          stroke-width=".55"
-        />
-        <path
-          d="M76 27h13m-13 3h9m-9 3h6M76 48v57m-3-43h6m-6 22h6m-6 20h6"
-          opacity=".6"
-        />
-        <circle cx="80" cy="137" r="6" />
-        <circle cx="80" cy="137" r="4" stroke-width=".6" />
-        <path d="M80 137l2-3" stroke={gold} />
-        <g transform="translate(151 85)">
-          <circle r="61" />
-          <circle r="58.5" stroke-width="2" stroke-dasharray=".8 2" />
-          <circle r="56" stroke-width=".65" />
-          <g class="record">
-            <path
-              d={marks(20, (i) => {
-                const r = (210 + i * 17) / 10;
-                return `M-${r} 0a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 -${r * 2} 0`;
-              })}
-              opacity=".42"
-              stroke-width=".55"
+        <g transform="translate(97 83)">
+          <circle r="62" fill="#131514" stroke="#494c49" />
+          <circle
+            r="59"
+            stroke="#595e5a"
+            stroke-width="2.5"
+            stroke-dasharray="1 2.2"
+          />
+          <circle r="56.5" fill="#0a0c0d" stroke="#313434" />
+          {Array.from({ length: 21 }, (_, i) => (
+            <circle
+              r={20 + i * 1.72}
+              stroke="#9da3ac"
+              stroke-opacity={i % 5 === 0 ? '.32' : '.15'}
+              stroke-width=".72"
             />
-            {[28, 37, 46, 53].map((r) => (
-              <circle r={r} opacity=".78" stroke-width=".7" />
-            ))}
-            {[0, 180].map((angle) => (
-              <g transform={`rotate(${angle})`} fill={ink} stroke="none">
-                <path
-                  d="M-16-11l-28-20a54 54 0 0 1 20-17l15 31q-4 2-7 6"
-                  opacity=".10"
-                />
-                <path d="M-14-14l-24-24 6-5 20 27z" opacity=".15" />
-              </g>
-            ))}
-            <circle r="18" stroke={gold} fill={gold} fill-opacity=".28" />
-            <circle r="15" stroke={gold} stroke-width=".6" />
-            <path d="M-10-7q10-11 20 0M-5 9H5M-3 11H3" stroke={gold} />
-            <circle r="4.5" stroke-width=".65" />
-            <circle r="2" fill={gold} stroke="none" />
-          </g>
-        </g>
-        <g transform="translate(245 49)">
-          <circle r="17" />
-          <circle r="14.5" stroke-dasharray="1 2" />
-          <path d="M0 21V68m-7-28h17m-11 22h11" opacity=".6" />
-          <g class="tonearm" fill={paper}>
-            <path d="M-3-21h6v33l-12 33-19 13-3-4 17-13 11-31Z" />
-            <path d="M0 12l-12 31-17 13" opacity=".65" fill="none" />
-            <path d="M-6-23H6v10H-6zM-7-20H7M-7-17H7" />
-            <circle r="10" />
-            <circle r="7" stroke-width=".6" />
-            <circle r="4" fill={ink} fill-opacity=".27" />
-            <g transform="translate(-30 55) rotate(-35)">
-              <path d="M-15-5H2V5h-17zM-11-2h9m-9 4h9" />
-              <path d="M-16-4v8" stroke={gold} stroke-width="2" />
+          ))}
+          {[0, 180].map((angle) => (
+            <g transform={'rotate(' + angle + ')'} fill="#dbe3f0">
+              <path d="M-10-12-34-43A55 55 0 0 1 3-55L1-16Z" opacity=".055" />
+              <path d="M-7-13-24-49A55 55 0 0 1-10-54L-3-16Z" opacity=".08" />
+              <path d="M-4-14-16-52-13-53-2-14Z" opacity=".05" />
             </g>
+          ))}
+          <g class="label">
+            <circle r="18" fill={coral} />
+            <path d="M-17-6A18 18 0 0 1 17-6Q0 5-17-6" fill={lilac} />
+            <path
+              d="M-6 10H6M-3 13H3M-8-9H8"
+              stroke="#2a2529"
+              stroke-width="1.3"
+              opacity=".7"
+            />
+            <circle r="3.2" fill="#161716" stroke="#f4ede8" />
           </g>
         </g>
-        <path d="M267 36h11v81h-11zM272.5 41v71M267 76h11" />
-        <path
-          d={marks(19, (i) => `M280 ${40 + i * 4}h${i % 3 === 0 ? 5 : 2}`)}
-          stroke-width=".7"
-        />
-        <path d="M265 66h15v7h-15z" fill={paper} />
-        <path d="M267 69.5h11" stroke={gold} />
-        <path d="M226 131h16v9h-16zm20 0h16v9h-16zm20 0h16v9h-16z" />
-        <path d="M229 134h4" stroke={gold} />
+        <circle cx="195" cy="50" r="17" fill="#171a19" stroke="#4a4f4c" />
+        <g transform="translate(195 50)">
+          <g class="arm">
+            <path
+              d="M4-13-8 23Q-9 26-12 28L-43 42"
+              stroke="#0b0c0b"
+              stroke-width="7"
+            />
+            <path
+              d="M4-13-8 23Q-9 26-12 28L-43 42"
+              stroke="#828986"
+              stroke-width="4"
+            />
+            <path
+              d="M3-13-9 22Q-10 25-13 27L-44 41"
+              stroke="#dee1de"
+              stroke-width="1.1"
+            />
+            <circle
+              r="9.5"
+              fill="#4a514f"
+              stroke="#151716"
+              stroke-width="1.5"
+            />
+            <circle r="6" fill="#262927" stroke="#868d89" />
+            <rect
+              x="-14"
+              y="-5"
+              width="17"
+              height="10"
+              rx="2"
+              transform="translate(-43 42) rotate(-25)"
+              fill="#414744"
+              stroke="#717874"
+            />
+          </g>
+        </g>
+        <g class="float">
+          <rect
+            x="128"
+            y="111"
+            width="152"
+            height="39"
+            rx="9"
+            class="shadow"
+            stroke="#484c4a"
+            fill="#202321"
+          />
+          <path d="M143 125v11m5-11v11" stroke={mint} stroke-width="2.9" />
+          {peaks.map((height, i) => (
+            <path
+              d={
+                'M' +
+                (161 + i * 3.25) +
+                ' ' +
+                (130.5 - height / 2) +
+                'v' +
+                height
+              }
+              class="peak"
+              stroke-width="2"
+              stroke={i < 18 ? mint : '#585e5b'}
+            />
+          ))}
+        </g>
       </g>
     )}
 
     {motif === 'orchestration' && (
       <g>
-        <path
-          d="M36 39h286M36 131h286M104 12v146M265 12v146"
-          opacity=".45"
-          stroke-width=".7"
-          stroke-dasharray="3 5"
-        />
-        <g transform="translate(104 85)" fill={paper}>
-          {[0, 90, 180, 270].map((angle) => (
-            <path
-              transform={`rotate(${angle})`}
-              d={marks(9, (i) => `M${i * 7 - 29.5}-36v-10h3v10`)}
-              stroke-width=".75"
-            />
-          ))}
-          <path d="M-36-27l9-9h63v72h-72z" />
-          <rect x="-29" y="-29" width="58" height="58" />
-          <path d="M-26-23v47h50" opacity=".5" />
-          <path d="M-16-16h32m-32 16h32m-32 16h32" />
-          {[
-            [-7, -16],
-            [9, 0],
-            [-2, 16],
-          ].map(([x, y]) => (
-            <circle class="slider" cx={x} cy={y} r="4" stroke={gold} />
-          ))}
-          <circle cx="-31" cy="31" r="1.7" />
+        <g stroke="#838c87" stroke-dasharray="2 4" class="routes">
+          <path d="M94 84C133 84 122 34 164 34M94 84h70M94 84c39 0 28 50 70 50" />
         </g>
-        {[-1, 0, 1].map((row) => (
-          <g>
-            <path
-              d={`M150 ${85 + row * 21}h24l25 ${row * 25}h35`}
-              stroke={gold}
-              stroke-width="1.4"
+        <rect
+          x="28"
+          y="50"
+          width="65"
+          height="68"
+          rx="13"
+          fill={surface}
+          stroke="#494d4b"
+          class="shadow"
+        />
+        <path
+          d="M46 66h19l11 11v24H46ZM65 66v11h11"
+          fill="#202421"
+          stroke="#c7cfca"
+          stroke-width="1.5"
+        />
+        <path d="M52 85h17m-17 5h17m-17 5h9" stroke={mint} stroke-width="1.7" />
+        <text x="60" y="137" class="mono" text-anchor="middle">
+          AGENTS.md
+        </text>
+        <circle cx="94" cy="84" r="3" fill="#aab7af" />
+        {['Amp', 'Codex', 'Antigravity'].map((tool, i) => (
+          <g transform={'translate(163 ' + (34 + i * 50) + ')'}>
+            <rect
+              class="shadow"
+              y="-18"
+              width="117"
+              height="36"
+              rx="8"
+              stroke="#414642"
+              fill={surface}
             />
-            <path
-              d={`M150 ${78 + row * 21}h24l25 ${row * 25}h35M150 ${92 + row * 21}h24l25 ${row * 25}h35`}
-              stroke-width=".7"
-            />
-            <g transform={`translate(265 ${85 + row * 46})`} fill={paper}>
-              <circle cx="-53" r="3" stroke={gold} />
-              <path d="M-31-16h62v32h-62zM-31-8h62M-27-12h2m3 0h2m3 0h2" />
-              <path d="M-23-2l6 6-6 6m10-1h10" stroke={gold} />
-              <path d="M5 4h18M5 8h12" stroke-width=".65" />
+            <g stroke={[mint, blue, lilac][i]} stroke-width="1.5">
+              <path d="M14-5l5 5-5 5m7 0h6" />
+              <circle cx="0" r="3" fill="#181b1a" />
             </g>
+            <text x="36" y="4.5">
+              {tool}
+            </text>
           </g>
         ))}
       </g>
@@ -355,31 +375,62 @@ const nodes = [
 </div>
 
 <style>
+  .project-visual {
+    width: 100%;
+    min-width: 0;
+    height: clamp(154px, 14.5vw, 210px);
+    pointer-events: none;
+    user-select: none;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    font: 500 13px var(--font-sans, system-ui);
+  }
+  text:not(.token, .mono) {
+    fill: #e1e6e3;
+  }
+  .mono {
+    font: 400 11.5px var(--font-mono, monospace);
+    fill: #a4aea9;
+  }
+  .shadow {
+    filter: drop-shadow(0 1px 1px #0007) drop-shadow(0 7px 7px #0004);
+  }
   @media (prefers-reduced-motion: no-preference) {
-    .record,
-    .tonearm,
-    .sheet,
-    .slider,
-    .fingers {
-      transition: transform 850ms var(--ease-out);
+    .label,
+    .arm,
+    .halo,
+    .peak,
+    .float,
+    .routes {
+      transition:
+        transform 0.62s cubic-bezier(0.22, 1, 0.36, 1),
+        stroke-dashoffset 0.65s ease-out;
     }
-    :global(.project-card:is(:hover, :focus-within)) .record {
-      transform: rotate(100deg);
+    .halo,
+    .peak {
+      transform-box: fill-box;
+      transform-origin: center;
     }
-    :global(.project-card:is(:hover, :focus-within)) .tonearm {
-      transform: rotate(8deg);
+    :global(.project-card:is(:hover, :focus-within)) .halo {
+      transform: scale(1.5);
     }
-    :global(.project-card:is(:hover, :focus-within)) .lift {
+    :global(.project-card:is(:hover, :focus-within)) .float {
       transform: translateY(-4px);
     }
-    :global(.project-card:is(:hover, :focus-within)) .drop {
-      transform: translateY(4px);
+    :global(.project-card:is(:hover, :focus-within)) .label {
+      transform: rotate(108deg);
     }
-    :global(.project-card:is(:hover, :focus-within)) .slider {
-      transform: translateX(-5px);
+    :global(.project-card:is(:hover, :focus-within)) .arm {
+      transform: rotate(5deg);
     }
-    :global(.project-card:is(:hover, :focus-within)) .fingers {
-      transform: translateX(3px);
+    :global(.project-card:is(:hover, :focus-within)) .peak:nth-child(odd) {
+      transform: scaleY(0.65);
+    }
+    :global(.project-card:is(:hover, :focus-within)) .routes {
+      stroke-dashoffset: -24;
     }
   }
 </style>

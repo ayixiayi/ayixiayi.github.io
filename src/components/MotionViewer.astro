@@ -1,0 +1,603 @@
+---
+import Icon from './Icon.astro';
+const views = [
+  ['iso', '斜视', 'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5M12 12v10'],
+  ['front', '正视', 'M3 5h18v14H3zM7 15V9h10v6Z'],
+  ['top', '俯视', 'm2 12 10-7 10 7-10 7ZM2 16l10 7 10-7'],
+];
+---
+
+<motion-viewer aria-label="双臂运动演示" role="group">
+  <div class="viewer">
+    <div class="titlebar">
+      <div class="traffic" aria-hidden="true">
+        <i></i>
+        <i></i>
+        <i></i>
+      </div>
+      <a href="/projects/hg-rlt/">
+        HG-RLT <span>/</span> 双臂轨迹 <Icon name="external" size={13} />
+      </a>
+      <small>模拟演示</small>
+    </div>
+    <div class="scene">
+      <img
+        class="still"
+        src="/images/arm-iso.webp"
+        fetchpriority="high"
+        width="1320"
+        height="660"
+        alt="两条机械臂沿薄荷绿和紫色的轨迹搬运方块"
+      />
+      <canvas aria-hidden="true"></canvas>
+      <div class="axis" aria-hidden="true">
+        <svg viewBox="0 0 60 60" fill="none" stroke-width="1.4">
+          {['X', 'Y', 'Z'].map((name, i) => (
+            <g color={['#edb495', '#a2baf0', '#9ed8bc'][i]}>
+              <line x1="30" y1="30" x2="30" y2="30" stroke="currentColor" />
+              <text
+                x="30"
+                y="30"
+                fill="currentColor"
+                font-size="10"
+                font-family="monospace"
+                text-anchor="middle"
+                dominant-baseline="central"
+              >
+                {name}
+              </text>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </div>
+    <div class="transport" hidden>
+      <button type="button" class="play" aria-label="播放动画">
+        <svg
+          viewBox="0 0 20 20"
+          width="15"
+          height="15"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path d="M4 2 17 10 4 18Z" />
+        </svg>
+      </button>
+      <input
+        type="range"
+        min="0"
+        max="1000"
+        value="260"
+        step="1"
+        aria-label="动作进度"
+      />
+      <span class="time">2.1 / 8.0 s</span>
+      <button
+        type="button"
+        class="reset"
+        aria-label="复位视角与进度"
+        title="复位"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          width="15"
+          height="15"
+          stroke="currentColor"
+          stroke-width="1.65"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 5v6h6M3.4 10A9 9 0 1 1 6 19" />
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="views" role="group" aria-label="观察视角" hidden>
+    {views.map(([id, label, d]) => (
+      <button
+        type="button"
+        data-camera={id}
+        aria-pressed={id === 'iso' ? 'true' : 'false'}
+      >
+        <svg
+          aria-hidden="true"
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          fill="none"
+          stroke-linejoin="round"
+          stroke-linecap="round"
+          stroke-width="1.5"
+        >
+          <path d={d} />
+        </svg>
+        {label}
+      </button>
+    ))}
+  </div>
+</motion-viewer>
+
+<script>
+  import type { View, mountRobot } from '../art/robot';
+  class MotionViewer extends HTMLElement {
+    private cleanup?: () => void;
+    connectedCallback() {
+      this.cleanup?.();
+      const $ = <T extends HTMLElement>(s: string) => this.querySelector<T>(s)!;
+      const canvas = $<HTMLCanvasElement>('canvas'),
+        still = $<HTMLImageElement>('img');
+      const controls = $('.transport'),
+        range = $<HTMLInputElement>('input');
+      const play = $('button.play'),
+        stamp = $('.time');
+      const cameras = this.querySelectorAll<HTMLButtonElement>('[data-camera]');
+      const abort = new AbortController();
+      const { signal } = abort;
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+      let robot: ReturnType<typeof mountRobot> | undefined;
+      let started = false,
+        visible = false,
+        playing = false,
+        frame = 0,
+        prev = 0;
+      let position = 0.26,
+        view: View = 'iso',
+        autoLeft = 0;
+      const axes = this.querySelectorAll<SVGGElement>('.axis g');
+      const axisUpdate = () => {
+        if (!robot) return;
+        const vectors = robot.basis();
+        axes.forEach((g, i) => {
+          const [x, y] = vectors[i];
+          const line = g.querySelector('line')!,
+            text = g.querySelector('text')!;
+          g.style.opacity = Math.hypot(x, y) < 0.1 ? '0' : '1';
+          line.setAttribute('x2', String(30 + 19 * x));
+          line.setAttribute('y2', String(30 + 19 * y));
+          text.setAttribute('x', String(30 + 27 * x));
+          text.setAttribute('y', String(30 + 27 * y));
+        });
+      };
+      const select = (v: View) => {
+        view = v;
+        cameras.forEach((btn) =>
+          btn.setAttribute('aria-pressed', String(btn.dataset.camera === view)),
+        );
+        if (robot) {
+          robot.view(v);
+          axisUpdate();
+        } else still.src = '/images/arm-' + v + '.webp';
+      };
+      $('.views').hidden = false;
+      cameras.forEach((btn) =>
+        btn.addEventListener(
+          'click',
+          () => select(btn.dataset.camera as View),
+          { signal },
+        ),
+      );
+      const seek = (u: number) => {
+        position = u;
+        const s = (position * 8).toFixed(1);
+        range.value = String(Math.round(1000 * u));
+        range.setAttribute('aria-valuetext', s + ' 秒，共 8 秒');
+        range.style.setProperty('--played', 100 * u + '%');
+        stamp.textContent = s + ' / 8.0 s';
+        robot?.setTime(position);
+      };
+      const tick = (now: number) => {
+        if (!playing || !visible || document.hidden || signal.aborted) return;
+        const dt = prev ? Math.min(now - prev, 125) : 0;
+        if (!prev || dt >= 32) {
+          prev = now;
+          const u = position + dt / 8000;
+          seek(u >= 1 ? u - 1 : u);
+          if (autoLeft > 0 && (autoLeft -= dt) <= 0) {
+            seek(0.26);
+            pause();
+            return;
+          }
+        }
+        frame = requestAnimationFrame(tick);
+      };
+      const schedule = () => {
+        cancelAnimationFrame(frame);
+        prev = 0;
+        if (visible && playing && !document.hidden)
+          frame = requestAnimationFrame(tick);
+      };
+      const toggle = (run: boolean) => {
+        playing = run;
+        play.setAttribute('aria-label', playing ? '暂停动画' : '播放动画');
+        play
+          .querySelector('path')!
+          .setAttribute(
+            'd',
+            playing ? 'M4 3h4v14H4zm8 0h4v14h-4z' : 'M4 2 17 10 4 18Z',
+          );
+        schedule();
+      };
+      const pause = () => {
+        autoLeft = 0;
+        toggle(false);
+      };
+      play.addEventListener(
+        'click',
+        () => {
+          autoLeft = 0;
+          toggle(!playing);
+        },
+        { signal },
+      );
+      range.addEventListener(
+        'input',
+        () => {
+          pause();
+          seek(range.valueAsNumber / 1000);
+        },
+        { signal },
+      );
+      $('.reset').addEventListener(
+        'click',
+        () => {
+          pause();
+          select('iso');
+          seek(0.26);
+        },
+        { signal },
+      );
+      reduced.addEventListener(
+        'change',
+        () => {
+          if (reduced.matches) pause();
+        },
+        { signal },
+      );
+      document.addEventListener('visibilitychange', schedule, { signal });
+      let last: { x: number; y: number } | undefined;
+      canvas.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (!robot || !e.isPrimary || e.button !== 0) return;
+          last = { x: e.clientX, y: e.clientY };
+          canvas.setPointerCapture(e.pointerId);
+        },
+        { signal },
+      );
+      canvas.addEventListener(
+        'pointermove',
+        (e) => {
+          if (!last || !canvas.hasPointerCapture(e.pointerId)) return;
+          const dx = e.clientX - last.x,
+            dy = e.clientY - last.y;
+          if (dx === 0 && dy === 0) return;
+          robot?.orbit(-dx * 0.009, dy * 0.008);
+          axisUpdate();
+          cameras.forEach((btn) => btn.setAttribute('aria-pressed', 'false'));
+          last = { x: e.clientX, y: e.clientY };
+        },
+        { signal },
+      );
+      canvas.addEventListener(
+        'lostpointercapture',
+        () => {
+          last = undefined;
+        },
+        { signal },
+      );
+      const resize = () =>
+        robot?.resize(canvas.clientWidth, canvas.clientHeight);
+      const ro = new ResizeObserver(resize);
+      const fallback = () => {
+        pause();
+        ro.disconnect();
+        robot?.dispose();
+        robot = undefined;
+        this.classList.remove('ready');
+        controls.hidden = true;
+        select(view);
+      };
+      canvas.addEventListener('webglcontextlost', fallback, { signal });
+      const start = async () => {
+        if (started) return;
+        started = true;
+        if (
+          !window.WebGL2RenderingContext ||
+          !canvas.getContext('webgl2', {
+            alpha: true,
+            antialias: true,
+            powerPreference: 'low-power',
+          })
+        )
+          return;
+        try {
+          const { mountRobot } = await import('../art/robot');
+          if (signal.aborted) return;
+          robot = mountRobot(canvas);
+          resize();
+          ro.observe(canvas);
+          select(view);
+          seek(position);
+          this.classList.add('ready');
+          controls.hidden = false;
+          if (!reduced.matches) {
+            autoLeft = 8000;
+            toggle(true);
+          }
+        } catch {
+          fallback();
+        }
+      };
+      const observer = new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting;
+        if (visible) void start();
+        schedule();
+      });
+      observer.observe(this);
+      this.cleanup = () => {
+        abort.abort();
+        observer.disconnect();
+        ro.disconnect();
+        cancelAnimationFrame(frame);
+        robot?.dispose();
+      };
+    }
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+  if (!customElements.get('motion-viewer'))
+    customElements.define('motion-viewer', MotionViewer);
+</script>
+<style>
+  motion-viewer {
+    min-width: 0;
+    display: block;
+    position: relative;
+    container-type: inline-size;
+  }
+  .viewer {
+    overflow: hidden;
+    background: #101615;
+    border: 1px solid #3a413f;
+    border-radius: 11px;
+    box-shadow:
+      0 18px 50px -10px #000b,
+      0 3px 10px #0006;
+  }
+  .titlebar,
+  .transport {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    height: 38px;
+    font-size: 12px;
+  }
+  .titlebar {
+    background: linear-gradient(100deg, #242728, #1a1f1e);
+    border-bottom: 1px solid #080b0a;
+    justify-content: space-between;
+  }
+  .titlebar a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 12px var(--font-mono);
+    color: #d4dcd8;
+  }
+  .titlebar a:hover {
+    color: var(--gold);
+  }
+  .titlebar a span,
+  .titlebar svg {
+    color: #89918d;
+  }
+  small {
+    font: 11px var(--font-sans);
+    color: var(--mist);
+  }
+  .traffic {
+    display: flex;
+    gap: 6px;
+  }
+  .traffic i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ec716b;
+  }
+  .traffic i:nth-child(2) {
+    background: #e8bf67;
+  }
+  .traffic i:nth-child(3) {
+    background: #7bc88d;
+  }
+  .scene {
+    position: relative;
+    aspect-ratio: 2/1;
+    isolation: isolate;
+    background: radial-gradient(
+      ellipse at 53% 63%,
+      #253734,
+      #141e1e 52%,
+      #0b1113 94%
+    );
+  }
+  .scene canvas,
+  .scene img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  .scene canvas {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ready canvas {
+    opacity: 1;
+    pointer-events: auto;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .ready canvas:active {
+    cursor: grabbing;
+  }
+  .ready .still {
+    visibility: hidden;
+  }
+  .axis {
+    display: none;
+    pointer-events: none;
+    position: absolute;
+    left: 1.3%;
+    bottom: 1%;
+    width: 8%;
+    min-width: 34px;
+  }
+  .ready .axis {
+    display: block;
+  }
+  .axis svg {
+    overflow: visible;
+  }
+  .transport {
+    background: #151918;
+    border-top: 1px solid #ffffff0e;
+    padding-inline: 8px;
+    height: 40px;
+    gap: 12px;
+  }
+  .viewer:has(.transport[hidden]) .scene {
+    box-sizing: content-box;
+    padding-block: 20px;
+  }
+  .viewer:has(.transport[hidden]) canvas {
+    height: calc(100% - 40px);
+    top: 20px;
+  }
+  .transport button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 34px;
+    padding: 0;
+    color: #dae3df;
+  }
+  .transport button:hover {
+    color: var(--accent);
+  }
+  .time {
+    font: 11px var(--font-mono);
+    color: #bbc7c2;
+    white-space: nowrap;
+  }
+  input {
+    min-width: 36px;
+    flex: 1;
+    height: 24px;
+    appearance: none;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  input::-webkit-slider-runnable-track {
+    border-radius: 5px;
+    height: 4px;
+    background: linear-gradient(
+      90deg,
+      var(--accent) var(--played),
+      #3d4742 var(--played)
+    );
+  }
+  input::-moz-range-track {
+    border-radius: 5px;
+    height: 4px;
+    background: linear-gradient(
+      90deg,
+      var(--accent) var(--played),
+      #3d4742 var(--played)
+    );
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    width: 11px;
+    height: 11px;
+    background: #d2eddb;
+    border-radius: 50%;
+    margin-top: -3.5px;
+  }
+  input::-moz-range-thumb {
+    width: 11px;
+    height: 11px;
+    background: #d2eddb;
+    border: 0;
+    border-radius: 50%;
+  }
+  .views {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    margin: 14px auto 0;
+    gap: 2px;
+    padding: 3px;
+    background: #171b1aee;
+    border: 1px solid #ffffff14;
+    border-radius: 40px;
+    box-shadow: 0 4px 15px #0004;
+  }
+  .views button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 30px;
+    border-radius: 38px;
+    padding: 0 14px;
+    font-size: 12px;
+    color: #a9b2ad;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .views button:hover,
+  .views button[aria-pressed='true'] {
+    color: var(--snow);
+    background: #2e3331;
+  }
+  @container (max-width:440px) {
+    .titlebar {
+      padding: 0 10px;
+      height: 32px;
+    }
+    .traffic {
+      gap: 4px;
+    }
+    .traffic i {
+      width: 7px;
+      height: 7px;
+    }
+    .titlebar a,
+    .time,
+    small {
+      font-size: 10px;
+    }
+    .titlebar a {
+      gap: 5px;
+    }
+    .views button {
+      min-height: 34px;
+      padding: 0 12px;
+    }
+    .transport {
+      gap: 6px;
+      padding-inline: 5px;
+    }
+  }
+</style>

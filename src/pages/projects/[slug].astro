@@ -55,12 +55,6 @@ const topDepth = contents.reduce(
   (depth, heading) => Math.min(depth, heading.depth),
   3,
 );
-const focusByMotif: Record<ProjectEntry['data']['motif'], string> = {
-  robot: '52% 40%',
-  memory: '48% 38%',
-  orchestration: '26% 48%',
-  music: '68% 42%',
-};
 ---
 
 <BaseLayout
@@ -69,7 +63,7 @@ const focusByMotif: Record<ProjectEntry['data']['motif'], string> = {
   image={{ path: `/project-cards/${project.id}.png`, alt: data.title }}
 >
   <main id="main" class="case-page">
-    <Chapter short focus={focusByMotif[data.motif]}>
+    <Chapter short>
       <div class="case-header">
         <a href={`/projects/#${project.id}`} class="text-link back-link">
           <Icon name="back" size={16} /> 返回项目

@@ -2,7 +2,7 @@
 
 [个人主页](https://www.ayixiayi.com/) · [项目](https://www.ayixiayi.com/projects/) · [博客](https://www.ayixiayi.com/blog/) · [画册](https://www.ayixiayi.com/plates/)
 
-![首页预览。旅人望着山谷另一端的宫殿，下方依次是机械臂、记忆检索与唱片机的线稿。](docs/homepage.webp)
+![首页预览。薄荷色光弧旁是双臂运动演示，下方是三个项目的交互入口。](docs/homepage.webp)
 
 ## 本地开发
 
@@ -27,6 +27,7 @@ npm run dev
 | `src/content.config.ts`                          | 文章与项目元数据校验                           |
 | `src/lib/posts.ts`、`src/lib/projects.ts`        | 文章/项目筛选、排序、链接、年表与阅读时间      |
 | `src/layouts/`、`src/components/`、`src/styles/` | 页面框架、交互组件（含题跋/评论）和样式        |
+| `src/art/robot.ts`                               | 首页双臂运动学示意与视角控制                   |
 | `src/art/landscape.ts`                           | 零依赖原生 Canvas 2D 程序风景引擎              |
 | `scripts/subset-cjk-font.py`                     | 构建期中文字体子集化脚本（`fontTools`）        |
 | `workers/comments/`                              | 自托管 Cloudflare Workers + D1 免登录评论后端  |
@@ -37,15 +38,15 @@ npm run dev
 
 ### 内容与站点功能
 
-- 首页按项目、博客、近况排列。项目页展示所有公开案例，关于页按时间合并文章与项目里程碑。
+- 首页依次展示双臂运动、项目、博客和近况。项目页展示所有公开案例，关于页按时间合并文章与项目里程碑。
 - 项目案例由 `src/pages/projects/[slug].astro` 渲染。HG-RLT 的接管回放、OpenMem 的中文分词和 MusicBarOs 的手势音量分别由 `InterventionReplay`、`TokenExample`、`GestureVolume` 提供。三个示例都在本地运行，不连接机械臂、数据库或摄像头。
 - 搜索索引在构建时生成到 `/search-index.json`，剥离 Markdown 语法后索引已发布文章、项目案例正文与画册图录；搜索在浏览器内执行。
 - `/rss.xml` 提供带 `atom:link` 与文章 `<category>` 标签的 RSS 2.0 订阅，sitemap 由 Astro 集成生成。
 - 文章页面自动将正文中的 `#` 标题降级以保证全页唯一 `<h1>`，生成目录（TOC）、文末「题跋」与点击按需加载的原生评论区（免登录，支持 Cloudflare Workers + D1 后端，部署说明见 `workers/comments/README.md`）。
-- Instrument Serif、Noto Serif SC、Manrope 和 IBM Plex Mono 均随构建产物自托管。构建期通过 `scripts/subset-cjk-font.py`（依赖 `fontTools` + `brotli`）将全站用到的汉字合并为单个 `noto-serif-sc-subset.woff2`，显著减少 CSS 体积与网络请求。
-- 构建时使用 Satori 与 resvg 为文章和项目生成 1200 × 630 的分享卡片，分别放在 `/og/<文章>.png` 和 `/project-cards/<项目>.png`。
+- Manrope、Noto Sans SC 和 IBM Plex Mono 均由本站提供。构建时 `scripts/subset-cjk-font.py` 将全站用到的汉字合并为 `noto-sans-sc-subset.woff2`。
+- `src/lib/og.ts` 用 Satori 和 resvg 将文字与 SVG 光弧合成为 1200 × 630 的分享图。默认图为 `/cover.png`，文章和项目分别使用 `/og/<文章>.png`、`/project-cards/<项目>.png`。
 - 首页与关于页的年级（大一 … 大四 / Freshman … Senior）由 `src/data/site.ts` 中的入学年份在构建时算出，每年 9 月 1 日（北京时间）由工作流定时重新构建一次。
-- 首页使用基特尔森的原画。画册支持拖动对照、键盘调节、按种子重画、复制链接和下载。图像来源、授权和生成算法见 [画册说明](docs/art.md)。
+- [画册](https://www.ayixiayi.com/plates/)支持对照基特尔森的原画、按种子重画、复制链接和下载。原画署名与来源见画册和关于页，算法与素材说明见 [docs/art.md](docs/art.md)。
 
 ## 发布文章
 
@@ -81,25 +82,31 @@ draft: true
 
 **本地构建和测试不代表 OAuth 服务或远端写入权限已验证。** 如登录不可用，可直接编辑 Markdown / JSON；不要为静态站点临时添加认证后端或把令牌写入仓库。
 
-## 生成艺术与默认海报
+## 首页双臂演示
 
-画册 `/plates/` 默认用静态图显示原画和种子 1847 的山谷。输入种子、随机生成或打开 `/plates/?seed=4219` 时才加载 Canvas 2D 引擎。有效种子为 1 到 999999 之间的整数，旧链接 `/?seed=…` 会转到对应的画册页。禁用 JavaScript 时两幅图依次展示。
+`src/pages/orbit.webp.ts` 在构建时生成静态背景 `/orbit.webp`。桌面和手机首屏先显示 WebP 静帧。演示进入视口且 WebGL 2 可用时，`MotionViewer` 按需加载 Three.js 和 `src/art/robot.ts`。8 秒动画支持播放、暂停、拖动进度、旋转视角和复位。机械臂与轨迹采用简化运动学模型，未使用实机数据或物理仿真。
 
-改变默认画面、引擎或 `src/data/plates.json` 后，请重新生成并检查海报与画册图片。先启动开发服务器，再在另一个终端运行：
+WebGL 不可用时仍可在斜视、正视、俯视三张静帧间切换。禁用 JavaScript 时只显示斜视图。修改模型或镜头后，启动 `npm run dev` 或使用最新构建启动 `npm run preview`，再在另一终端运行以下命令更新 `public/images/arm-*.webp`。
+
+```sh
+node scripts/render-arm-previews.mjs http://127.0.0.1:4321/
+```
+
+## 画册海报与缩略图
+
+`/plates/` 默认对照原画和种子 1847 的静态海报。输入种子、随机生成或打开 `/plates/?seed=4219` 时才加载 Canvas 2D 引擎。有效种子为 1 到 999999 之间的整数，旧链接 `/?seed=…` 会转到对应的画册页。
+
+修改 `src/art/landscape.ts` 或 `src/data/plates.json` 后，保持开发或预览服务器运行，用以下命令更新 `public/images/landscape.webp` 和 `public/images/plates/seed-*.webp`。
 
 ```sh
 npm run art:poster
 ```
 
-该命令使用 Playwright Chromium，访问**已经运行的** `http://127.0.0.1:4321/plates/`，绘制并保存默认海报 `public/images/landscape.webp`、分享卡片底图 `src/assets/og-base.jpg` 以及全部 6 幅画册缩略图 `public/images/plates/seed-*.webp`（支持 `--plates` 或 `--poster-only`）；不会自行启动服务器。默认种子定义在 `src/art/landscape.ts`。自定义服务器地址可作为可选参数传入：
-
-```sh
-npm run art:poster -- http://127.0.0.1:4321
-```
+可用 `npm run art:poster -- --poster-only` 只更新海报，或用 `npm run art:poster -- --plates` 只更新缩略图。服务器地址默认为 `http://127.0.0.1:4321/`，可在 `--` 后传入其他地址。
 
 ## 检查与测试
 
-首次运行浏览器测试或海报生成前安装 Chromium：
+浏览器测试、双臂静帧和画册海报的生成都需要先安装 Chromium。
 
 ```sh
 npx playwright install chromium

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Build-time CJK font subsetter for Noto Serif SC.
+Build-time CJK font subsetter for Noto Sans SC.
 
 Scans all site source, content, data, and test fixture files for used characters,
-subsets only the matching @fontsource/noto-serif-sc WOFF2 slices, and merges them
-into a single compact WOFF2 at src/assets/fonts/noto-serif-sc-subset.woff2.
+subsets only the matching @fontsource/noto-sans-sc WOFF2 slices, and merges them
+into a single compact WOFF2 at src/assets/fonts/noto-sans-sc-subset.woff2.
 """
 
 from __future__ import annotations
@@ -19,12 +19,12 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FONT_PKG = ROOT / "node_modules" / "@fontsource" / "noto-serif-sc"
+FONT_PKG = ROOT / "node_modules" / "@fontsource" / "noto-sans-sc"
 CSS_PATH = FONT_PKG / "400.css"
 FILES_DIR = FONT_PKG / "files"
 OUT_DIR = ROOT / "src" / "assets" / "fonts"
-OUT_FONT = OUT_DIR / "noto-serif-sc-subset.woff2"
-HASH_FILE = OUT_DIR / ".noto-serif-sc-subset.sha256"
+OUT_FONT = OUT_DIR / "noto-sans-sc-subset.woff2"
+HASH_FILE = OUT_DIR / ".noto-sans-sc-subset.sha256"
 
 SCAN_PATTERNS = [
     "src/**/*.astro",
@@ -130,7 +130,7 @@ def main() -> int:
 
     slices = parse_slices(needed)
     if not slices:
-        print("Error: no matching Noto Serif SC slices found.", file=sys.stderr)
+        print("Error: no matching Noto Sans SC slices found.", file=sys.stderr)
         return 1
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -152,7 +152,7 @@ def main() -> int:
 
         merged = Merger().merge(sub_paths)
         merged.flavor = "woff2"
-        tmp_out = OUT_DIR / f".noto-serif-sc-subset.{os.getpid()}.tmp.woff2"
+        tmp_out = OUT_DIR / f".noto-sans-sc-subset.{os.getpid()}.tmp.woff2"
         try:
             merged.save(tmp_out)
             os.replace(tmp_out, OUT_FONT)

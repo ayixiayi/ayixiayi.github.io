@@ -4,30 +4,71 @@ import Icon from '../components/Icon.astro';
 ---
 
 <BaseLayout title="页面不存在" description="请求的页面不存在。" noindex>
-  <main id="main" class="not-found">
-    <div class="not-found-art" aria-hidden="true">
-      <img
-        src="/images/landscape.webp"
-        alt=""
-        width="1600"
-        height="1000"
-        decoding="async"
-      />
-    </div>
+  <main id="main" class="not-found container">
     <div class="not-found-copy">
       <p class="not-found-code">404</p>
       <h1>页面不存在</h1>
       <div class="not-found-actions">
-        <a href="/" class="hero-primary">
+        <a href="/">
           返回首页 <Icon name="arrow" size={16} />
         </a>
-        <a href="/projects/" class="text-link">
-          项目
-        </a>
-        <a href="/blog/" class="text-link">
-          博客
-        </a>
+        <a href="/projects/">项目</a>
+        <a href="/blog/">博客</a>
       </div>
     </div>
   </main>
 </BaseLayout>
+
+<style>
+  .not-found {
+    min-height: 78svh;
+    padding-block: 130px 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .not-found-copy {
+    padding-inline: var(--inset);
+  }
+  .not-found-code {
+    font: 14px var(--font-mono);
+    color: var(--gold);
+  }
+  .not-found h1 {
+    margin-block: 16px 32px;
+    margin-left: calc(-1 * var(--inset));
+    padding-left: var(--inset);
+    border-left: 1px solid #505754;
+    font: 330 clamp(36px, 4.2vw, 62px) / 1.16 var(--font-display-cjk);
+    color: var(--snow);
+    letter-spacing: -0.03em;
+  }
+  .not-found-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    font-size: 14px;
+  }
+  .not-found-actions a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    transition:
+      color var(--dur-1),
+      background-color var(--dur-1);
+  }
+  .not-found-actions a:hover {
+    color: var(--gold);
+  }
+  .not-found-actions a:first-child {
+    padding-inline: 14px;
+    border-radius: 5px;
+    color: var(--ink);
+    background: var(--gold);
+  }
+  .not-found-actions a:first-child:hover {
+    background: var(--snow);
+  }
+</style>

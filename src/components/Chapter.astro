@@ -1,36 +1,135 @@
 ---
 interface Props {
-  /** Catalogue plate numeral shown beside the title. */
-  numeral?: string;
-  /** Which part of the painting this chapter opens on. */
-  focus?: string;
   short?: boolean;
 }
-const { numeral, focus = '60% 40%', short = false } = Astro.props;
-const image = Astro.url.pathname.startsWith('/blog/')
-  ? '/images/plates/seed-1971.webp'
-  : Astro.url.pathname === '/about/'
-    ? '/images/plates/seed-2718.webp'
-    : '/images/landscape.webp';
+
+const { short = false } = Astro.props;
 ---
 
 <header class:list={['chapter', { 'is-short': short }]}>
-  <div class="chapter-band" aria-hidden="true">
-    <img
-      src={image}
-      alt=""
-      width="1600"
-      height="1000"
-      decoding="async"
-      style={`object-position: ${focus}`}
-    />
-  </div>
-  <div class="chapter-copy">
-    {numeral && (
-      <span class="plate-no" aria-hidden="true">
-        {numeral}
-      </span>
-    )}
+  <div class="container chapter-band" aria-hidden="true"></div>
+  <div class="container chapter-copy">
     <slot />
   </div>
 </header>
+
+<style>
+  .chapter {
+    position: relative;
+    padding-top: calc(50px + clamp(54px, 6.25vw, 96px));
+    padding-bottom: clamp(38px, 4vw, 64px);
+    background: radial-gradient(
+      ellipse 52% 110% at 23% 0,
+      rgb(101 184 158 / 7%),
+      transparent 90%
+    );
+  }
+  .chapter.is-short {
+    padding-top: calc(50px + clamp(34px, 4vw, 64px));
+    padding-bottom: clamp(30px, 3vw, 48px);
+  }
+  .chapter-band {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+        circle at 1px 1px,
+        rgb(217 249 226 / 13%) 0.75px,
+        transparent 1px
+      )
+      0 0 / 25% 7px;
+    mask-image: linear-gradient(to bottom, black 40%, transparent);
+  }
+  .chapter-copy {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--inset);
+    padding-inline: var(--inset);
+    overflow-wrap: anywhere;
+  }
+  .chapter-copy > :global(*) {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  .chapter-copy :global(h1) {
+    position: relative;
+    font-family: var(--font-display-cjk);
+    font-size: clamp(36px, 3.7vw, 56px);
+    font-weight: 330;
+    line-height: 1.16;
+    letter-spacing: -0.03em;
+    color: var(--snow);
+    text-wrap: pretty;
+  }
+  .chapter-copy :global(h1)::before {
+    content: '';
+    position: absolute;
+    left: calc(-1 * var(--inset));
+    top: 0.06em;
+    bottom: 0.06em;
+    width: 1px;
+    background: #59665f;
+  }
+  .chapter-copy > :global(p) {
+    margin-top: 18px;
+    color: var(--mist);
+    font-size: clamp(16px, 1.3vw, 19px);
+    line-height: 1.6;
+  }
+  .chapter-copy > :global(.rss-link) {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+    margin: 0;
+    gap: 8px;
+    color: var(--gold);
+  }
+  .chapter-copy > :global(.rss-link:hover) {
+    color: var(--snow);
+  }
+  .chapter-copy:has(> :global(.rss-link)) > :global(h1) {
+    grid-column: 1;
+  }
+  .chapter-copy > :global(.tag-filter) {
+    margin-top: 24px;
+  }
+  .chapter-copy :global(.article-header h1) {
+    font-size: clamp(29px, 2.8vw, 42px);
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+  }
+  .chapter-copy :global(.case-header h1) {
+    font: 330 clamp(38px, 3.8vw, 58px) / 1.1 var(--font-display);
+    letter-spacing: -0.035em;
+  }
+  .chapter-copy :global(.case-lede) {
+    line-height: 1.6;
+    color: var(--mist);
+  }
+  @media (min-width: 801px) {
+    .chapter-copy:has(:global(.article-header, .case-header)) {
+      padding-inline: calc(var(--rail) + var(--gap)) 0;
+    }
+    .chapter-copy :global(.article-header, .case-header) {
+      max-width: 720px;
+    }
+    .chapter-copy :global(.back-link) {
+      position: absolute;
+      left: 0;
+      top: -7px;
+    }
+  }
+  @media (max-width: 800px) {
+    .chapter-band {
+      background-size: 50% 7px;
+    }
+    .chapter-copy {
+      padding-right: 0;
+    }
+    .chapter-copy :global(.back-link) {
+      margin-bottom: 10px;
+    }
+  }
+</style>

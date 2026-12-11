@@ -2,7 +2,7 @@
 
 ## 原画
 
-首页和画册使用 Theodor Kittelsen 的 _Far, far away Soria Moria Palace shimmered like Gold_（1900）。旅人和发亮的宫殿分处山谷两端。桌面端把人物留在标题右边，窄屏把画面移到署名上方。
+[画册](https://www.ayixiayi.com/plates/)将 Theodor Kittelsen 的 _Far, far away Soria Moria Palace shimmered like Gold_（1900）与程序生成的山谷并排对照。原画只在画册展示，[关于页](https://www.ayixiayi.com/about/)也列出作者和图像来源。
 
 - [挪威国家博物馆藏品 NG.M.00546](https://www.nasjonalmuseet.no/en/collection/object/NG.M.00546)
 - [Google Art Project 数字图像，Wikimedia Commons 标注为公有领域](https://commons.wikimedia.org/wiki/File:Theodor_Kittelsen_-_Far,_far_away_Soria_Moria_Palace_shimmered_like_Gold_-_Google_Art_Project.jpg)
@@ -21,4 +21,4 @@
 
 [交互组件](../src/components/GenerativeLandscape.astro) 默认显示 1600 × 1000 的静态海报。只有用户请求重画或访问种子链接时才加载绘图引擎。绘制完成后更新地址，失败时保留可用的上一幅图或默认海报。分享和下载跟随当前显示的生成图。
 
-修改引擎、默认种子或 [图录](../src/data/plates.json) 后，在开发服务器运行时执行 `npm run art:poster`。脚本通过浏览器输出默认海报、1200 × 630 的分享卡片底图和 960 × 600 的画册缩略图。原画文件单独维护。
+修改引擎、默认种子或 [图录](../src/data/plates.json) 后，在开发服务器运行时执行 `npm run art:poster`。脚本只输出默认海报和 960 × 600 的画册缩略图。原画文件单独维护。首页背景与分享图由各自的构建脚本生成。

@@ -15,7 +15,7 @@ export async function getStaticPaths() {
 type Props = InferGetStaticPropsType<typeof getStaticPaths>;
 
 export const GET: APIRoute<Props> = async ({ props }) => {
-  const png = await shareCard(props.title, props.subtitle, 'I · 项目');
+  const png = await shareCard(props.title, props.subtitle, 'PROJECT');
   return new Response(new Uint8Array(png), {
     headers: { 'Content-Type': 'image/png' },
   });

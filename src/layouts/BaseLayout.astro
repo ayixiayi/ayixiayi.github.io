@@ -1,13 +1,9 @@
 ---
-import '@fontsource/instrument-serif/latin-400.css';
-import '@fontsource/instrument-serif/latin-400-italic.css';
 import '@fontsource/ibm-plex-mono/latin-400.css';
 import '../styles/global.css';
-// The wordmark and the home title are set in this face, so it is fetched
-// with the HTML rather than after the stylesheet asks for it.
-import displayFont from '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url';
-import { navigation, site } from '../data/site';
-import Search from '../components/Search.astro';
+import displayFont from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
+import { site } from '../data/site';
+import SiteHeader from '../components/SiteHeader.astro';
 import Icon from '../components/Icon.astro';
 
 interface Props {
@@ -16,7 +12,7 @@ interface Props {
   article?: boolean;
   publishedAt?: Date;
   noindex?: boolean;
-  /** A share card for this page; defaults to the landscape poster. */
+  /** A share card for this page; defaults to the site cover. */
   image?: { path: string; alt: string };
 }
 
@@ -26,7 +22,7 @@ const {
   article = false,
   publishedAt,
   noindex = false,
-  image = { path: '/images/landscape.webp', alt: '程序生成的山谷与远景宫殿' },
+  image = { path: '/cover.png', alt: 'ayixiayi · Robotics & Developer Tools' },
 } = Astro.props;
 const path = Astro.url.pathname;
 // Astro writes its special error route to 404.html, including on Pages.
@@ -41,7 +37,7 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#10161b" />
+    <meta name="theme-color" content="#121413" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -104,37 +100,7 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
     <a class="skip-link" href="#main">
       跳到内容
     </a>
-    <header class="site-header" data-header>
-      <a href="/" class="wordmark" aria-label="ayixiayi 首页">
-        <svg
-          viewBox="0 0 32 32"
-          width="30"
-          height="30"
-          fill="currentColor"
-          aria-hidden="true"
-        >
-          <path
-            fill-rule="evenodd"
-            d="M6 4h20l2 2v20l-2 2H6l-2-2V6zM7 7v18h18V7z"
-          />
-          <path d="M11 12h10v2H11zM11 18h10v2H11z" />
-        </svg>
-        <span>ayixiayi</span>
-      </a>
-      <nav class="nav-links" aria-label="主导航">
-        {navigation.map(({ href, label }) => (
-          <a
-            href={href}
-            aria-current={path.startsWith(href) ? 'page' : undefined}
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
-      <div class="header-actions">
-        <Search />
-      </div>
-    </header>
+    <SiteHeader />
     <slot />
     <footer class="site-footer">
       <div class="footer-row">
@@ -158,40 +124,6 @@ const beijingYear = new Date(Date.now() + 8 * 60 * 60 * 1000).getUTCFullYear();
     </footer>
     <script is:inline>
       (() => {
-        // Every page opens on the painting; the header floats over it and
-        // turns to ink once the page has scrolled past.
-        const header = document.querySelector('[data-header]');
-        const stage = document.querySelector(
-          '.hero, .chapter-band, .not-found-art',
-        );
-        let frame = 0;
-        let limit = 8;
-        const measure = () => {
-          // The foreground of the cover gets brighter as the navigation scrolls over it.
-          limit = stage?.classList.contains('hero')
-            ? 32
-            : stage
-              ? stage.offsetTop +
-                stage.offsetHeight * 0.55 -
-                header.offsetHeight
-              : 8;
-        };
-        const update = () => {
-          frame = 0;
-          header.classList.toggle('is-solid', scrollY > limit);
-        };
-        const scheduleUpdate = () => {
-          if (!frame) frame = requestAnimationFrame(update);
-        };
-        const onResize = () => {
-          measure();
-          update();
-        };
-        measure();
-        update();
-        addEventListener('scroll', scheduleUpdate, { passive: true });
-        addEventListener('resize', onResize, { passive: true });
-
         // Content is revealed as it enters view; settled elements keep the
         // class contract without forced style reads.
         const items = document.querySelectorAll('[data-reveal]');

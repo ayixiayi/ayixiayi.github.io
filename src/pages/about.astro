@@ -17,7 +17,7 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生。做机�
 
 <BaseLayout title="关于" description={intro}>
   <main id="main" class="about-page">
-    <Chapter numeral="IV" focus="70% 34%">
+    <Chapter>
       <h1>关于</h1>
       <p>{intro}</p>
     </Chapter>
@@ -48,19 +48,25 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生。做机�
       </dl>
       <div class="prose" data-reveal>
         <p>
-          我喜欢把计算机当工具用。大一上工程学导论的时候，我和四个同学想做一台
+          大一上《工程学导论》时，我和四位同学做了一台
           <a href="/projects/musicbaros/">刷卡就能放歌的播放器</a>
           。后来写代码经常换助手，我又开始折腾怎么让它们
           <a href="/projects/openmem/">记住上次为什么这样改</a>。
         </p>
         <p>
-          现在我关心的是机器人怎么从人的纠正中学习。机械臂快抓偏时，人接手把它扶正。这一轮算成功吗？算在谁头上？我在{' '}
-          <a href="/projects/hg-rlt/">HG-RLT</a>{' '}
-          里做了一个可以改接管时刻的例子。
+          现在我关心的是机器人怎么从人的纠正中学习。机械臂快抓偏时，人接手把它扶正。这一轮算成功吗？算在谁头上？可以在{' '}
+          <a href="/projects/hg-rlt/#demo">HG-RLT 的动作回放</a>
+          里改一改接管时刻，看哪些动作会进入训练数据。
         </p>
         <h2>关于本站</h2>
         <p>
-          首页是 Theodor Kittelsen 在 1900 年画的{' '}
+          这个站点用 Astro 构建，托管在 GitHub Pages
+          上。项目页里的例子都在浏览器里运行。比如
+          <a href="/projects/musicbaros/#demo">手势调音量</a>
+          ，拖动滑块就能模拟手腕移动，不需要打开摄像头。
+        </p>
+        <p>
+          <a href="/plates/">画册</a>的灵感来自 Theodor Kittelsen 在 1900 年画的{' '}
           <a
             href="https://www.nasjonalmuseet.no/en/collection/object/NG.M.00546"
             target="_blank"
@@ -72,14 +78,19 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生。做机�
           。我喜欢那一点金色。山谷几乎被雾填满，还是能一眼看见旅人要去的地方。
         </p>
         <p>
-          在<a href="/plates/">画册</a>里，我用 Canvas 2D
-          重新画了山谷。山脊、云层和松林都由代码生成。输入种子就能重画，保留生成后的页面地址，可以再次打开同一构图。
+          我用 Canvas 2D
+          重新画了山谷。山脊、云层和松林都由代码生成，换一个种子就能重画。保留生成后的页面地址，可以再次打开同一构图。
         </p>
         <h2>链接</h2>
         <ul>
           <li>
             <a href={site.github} target="_blank" rel="noopener noreferrer">
-              GitHub
+              GitHub 个人主页
+            </a>
+          </li>
+          <li>
+            <a href="https://github.com/ayixiayi/ayixiayi.github.io">
+              本站源码
             </a>
           </li>
           <li>
@@ -115,3 +126,26 @@ const intro = `上海交通大学${site.grade.zh}自动化专业学生。做机�
     <Chronology entries={timeline} />
   </main>
 </BaseLayout>
+
+<style>
+  .about-illustration a {
+    border-radius: 8px;
+  }
+  .about-illustration img {
+    aspect-ratio: 8 / 5;
+    object-position: center;
+  }
+  .about-illustration figcaption {
+    margin-top: 10px;
+  }
+  .about-illustration figcaption span {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  @media (max-width: 800px) {
+    .about-illustration {
+      max-width: 420px;
+      justify-self: start;
+    }
+  }
+</style>

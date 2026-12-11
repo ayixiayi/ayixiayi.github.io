@@ -9,95 +9,119 @@ const { now } = Astro.props;
 const updatedDate = new Date(`${now.updated}T00:00:00Z`);
 ---
 
-<section class="plate now-plate" aria-labelledby="now-title">
-  <header class="plate-head" data-reveal>
-    <h2 id="now-title">近况</h2>
-    <span class="section-note" lang="en">
-      Now
-    </span>
-    <p class="now-updated">
-      更新于 <time datetime={now.updated}>{formatDate(updatedDate)}</time>
-    </p>
-  </header>
-  <dl class="now-list">
-    {now.items.map((item, index) => (
-      <div
-        class="now-row"
-        data-reveal
-        style={`--reveal-delay: ${index * 90}ms`}
-      >
-        <dt>{item.label}</dt>
-        <dd>
-          {item.href ? (
-            <a class="now-title" href={item.href}>
-              {item.title} <span aria-hidden="true">↗</span>
-            </a>
-          ) : (
-            <span class="now-title">{item.title}</span>
-          )}
-          {item.detail && <span class="now-detail">{item.detail}</span>}
-        </dd>
-      </div>
-    ))}
-  </dl>
+<section class="now-plate" aria-labelledby="now-title">
+  <div class="container index-row">
+    <header class="index-title">
+      <h2 id="now-title">近况</h2>
+      <p class="now-updated">
+        更新于 <time datetime={now.updated}>{formatDate(updatedDate)}</time>
+      </p>
+    </header>
+    <dl class="now-list">
+      {now.items.map((item) => (
+        <div class="now-row" data-reveal>
+          <dt>{item.label}</dt>
+          <dd>
+            {item.href ? (
+              <a class="now-title" href={item.href}>
+                {item.title}
+              </a>
+            ) : (
+              <span class="now-title">{item.title}</span>
+            )}
+            {item.detail && <span class="now-detail">{item.detail}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
 </section>
 
 <style>
-  .now-updated {
-    margin-left: auto;
+  .now-plate {
+    border-top: 1px solid var(--rule);
+  }
+  .index-title {
+    align-self: start;
+  }
+  .index-title .now-updated {
+    display: block;
+    font-size: 13px;
+  }
+  .now-updated time {
     font: 12px var(--font-mono);
-    color: var(--mist);
+    white-space: nowrap;
   }
   .now-list {
     margin: 0;
-    border-top: 1px solid var(--rule);
   }
   .now-row {
+    position: relative;
     display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 28px;
+    grid-template-columns: minmax(62px, 12%) minmax(0, 1fr);
+    gap: var(--inset);
     align-items: baseline;
-    padding: 26px 0;
-    border-bottom: 1px solid var(--rule);
+    padding: 20px var(--inset);
+  }
+  .now-row:first-child {
+    padding-top: 0;
+  }
+  .now-row:last-child {
+    padding-bottom: 0;
+  }
+  .now-row + .now-row {
+    border-top: 1px solid var(--rule);
   }
   .now-row dt {
     font-size: 13px;
-    letter-spacing: 0.24em;
     color: var(--mist);
   }
   .now-row dd {
     margin: 0;
     display: grid;
-    gap: 4px;
+    gap: 5px;
+    overflow-wrap: anywhere;
   }
   .now-title {
-    font: 400 22px / 1.5 var(--font-display-cjk);
+    font: 500 clamp(17px, 1.35vw, 20px) / 1.45 var(--font-display-cjk);
     color: var(--snow);
+    letter-spacing: -0.01em;
   }
   a.now-title {
-    width: fit-content;
+    transition: color var(--dur-1) ease;
   }
-  a.now-title:hover,
-  a.now-title span {
+  a.now-title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  a.now-title:is(:hover, :focus-visible) {
     color: var(--gold);
-  }
-  a.now-title span {
-    font: 16px var(--font-sans);
   }
   .now-detail {
     font-size: 14px;
-    line-height: 1.8;
+    line-height: 1.65;
     color: var(--mist);
-    max-width: 60ch;
   }
-  @media (max-width: 800px) {
+  @media (max-width: 760px) {
+    .index-title {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .index-title .now-updated {
+      margin: 0;
+    }
+    .now-row {
+      padding-inline: 0;
+      grid-template-columns: 56px minmax(0, 1fr);
+      gap: 8px;
+    }
+  }
+  @media (max-width: 480px) {
     .now-row {
       grid-template-columns: 1fr;
-      gap: 6px;
-      padding: 20px 0;
-    }
-    .now-title {
-      font-size: 19px;
+      gap: 5px;
+      padding-left: var(--inset);
     }
   }
 </style>

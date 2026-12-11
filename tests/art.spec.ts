@@ -202,13 +202,19 @@ test('legacy print addresses reach the same seed in the gallery', async ({
   });
 });
 
-test('the cover opens a keyboard-accessible comparison and accepts a custom seed', async ({
+test('main navigation opens the keyboard-accessible gallery and accepts a custom seed', async ({
   page,
 }) => {
   await page.goto('/');
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.locator('.hero-art img')).toBeVisible();
-  await page.getByRole('link', { name: /原画与代码/ }).click();
+  await expect(page.locator('generative-landscape')).toHaveCount(0);
+  if (page.viewportSize()!.width <= 760) {
+    await page.getByRole('button', { name: '展开导航' }).click();
+  }
+  await page
+    .getByRole('navigation', { name: '主导航' })
+    .getByRole('link', { name: '画册' })
+    .click();
+  await expect(page).toHaveURL('/plates/');
   const slider = page.getByRole('slider', { name: '原画所占比例' });
   await expect(slider).toHaveValue('52');
   await slider.press('ArrowRight');

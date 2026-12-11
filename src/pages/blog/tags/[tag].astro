@@ -36,7 +36,7 @@ const { tag, posts, tags } = Astro.props;
   description={`ayixiayi 标记为「${tag}」的文章。`}
 >
   <main id="main" class="blog-page">
-    <Chapter numeral="II" focus="50% 8%" short>
+    <Chapter short>
       <h1>{tag}</h1>
       <p>{posts.length} 篇文章</p>
       <TagFilter tags={tags} current={tag} />
