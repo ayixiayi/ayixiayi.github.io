@@ -121,13 +121,14 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     return mesh(host, new TubeGeometry(curve, 40, r, 7, false), m, [0, 0, 0]);
   };
   const plane = (
+    host: Group,
     g: BufferGeometry,
     m: Material,
     x: number,
     y: number,
     z: number,
   ) => {
-    const plane = mesh(scene, g, m, [x, y, z]);
+    const plane = mesh(host, g, m, [x, y, z]);
     plane.rotation.x = -PI / 2;
     return plane;
   };
@@ -193,7 +194,7 @@ export function mountRobot(canvas: HTMLCanvasElement) {
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, 128, 128);
   const texture = new CanvasTexture(tex);
-  const shadow = (x: number, z: number, size: number) => {
+  const shadow = (host: Group, x: number, z: number, size: number) => {
     const mat = own(
       new MeshBasicMaterial({
         map: texture,
@@ -201,14 +202,15 @@ export function mountRobot(canvas: HTMLCanvasElement) {
         depthWrite: false,
       }),
     );
-    return plane(new PlaneGeometry(size, size), mat, x, 0.01, z);
+    return plane(host, new PlaneGeometry(size, size), mat, x, 0.01, z);
   };
   function robot(side: -1 | 1, accent: string, block: string) {
     const glow = bright(accent),
       dot = bright('#e6fbf5');
-    const mount = groups(scene, [baseX * side, 0, baseZ]);
+    const parts = groups(scene, [0, 0, 0]);
+    const mount = groups(parts, [baseX * side, 0, baseZ]);
     mount.scale.x = -side;
-    shadow(baseX * side, baseZ, 1.78);
+    shadow(parts, baseX * side, baseZ, 1.78);
     // Anchor plate, drive unit, and bearing collar.
     box(mount, black, [0, 0.06, 0], [0.79, 0.12, 0.76], 0.045);
     cyl(mount, dark, [0, 0.15, 0], 0.345, 0.12);
@@ -316,13 +318,13 @@ export function mountRobot(canvas: HTMLCanvasElement) {
       return finger;
     });
     const cube = box(
-      scene,
+      parts,
       solid(block, 21, '#3c3430'),
       [0, 0, 0],
       [cubeSize, cubeSize, cubeSize],
       0.02,
     );
-    const contact = shadow(0, 0, 0.8);
+    const contact = shadow(parts, 0, 0, 0.8);
     // Target footprints and the two planned trajectories.
     for (const t of [0, 1]) {
       const [x, , z] = pathAt(t, side);
@@ -334,8 +336,9 @@ export function mountRobot(canvas: HTMLCanvasElement) {
           side: DoubleSide,
         }),
       );
-      plane(new RingGeometry(0.315, 0.326, 48), m, x, 0.012, z);
+      plane(parts, new RingGeometry(0.315, 0.326, 48), m, x, 0.012, z);
       plane(
+        parts,
         new CircleGeometry(0.295, 48),
         own(
           new MeshBasicMaterial({
@@ -351,7 +354,7 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     }
     const arc = Array.from({ length: 32 }, (_, i) => pathAt(i / 31, side));
     tube(
-      scene,
+      parts,
       arc,
       0.008,
       own(
@@ -365,13 +368,13 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     for (let i = 1; i < 18; i++) {
       const k = i / 18;
       mesh(
-        scene,
+        parts,
         new SphereGeometry(i % 3 === 0 ? 0.021 : 0.013, 8, 6),
         i % 3 === 0 ? dot : glow,
         pathAt(k, side),
       );
     }
-    return (u: number) => {
+    const move = (u: number) => {
       const pose = poseAt(u, side);
       const { x, y, z, open, shoulder, elbow } = pose;
       cube.position.set(x, y, z);
@@ -387,6 +390,7 @@ export function mountRobot(canvas: HTMLCanvasElement) {
           (finger.position.x = (i ? 1 : -1) * (0.224 + 0.084 * open)),
       );
     };
+    return { parts, move, side };
   }
   const left = robot(-1, '#a4e2c0', '#f0a557');
   const right = robot(1, '#b0beff', '#a3a5ee');
@@ -395,9 +399,15 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     elevation = views.iso[1],
     frame = 0.26;
   let aspect = 2;
+  let panelWidth = 0,
+    viewportWidth = 0,
+    viewportHeight = 0;
+  // Two synchronized viewpoints leave space for the introduction on wide
+  // screens. Both use the same WebGL context and the same world coordinates.
+  renderer.autoClear = false;
   const draw = () => {
-    left(frame);
-    right(frame);
+    left.move(frame);
+    right.move(frame);
     // Project the work envelope, not the moving joints, to avoid changing
     // magnification during playback. Side views need room for both bases.
     const s = Math.sin(elevation),
@@ -410,14 +420,18 @@ export function mountRobot(canvas: HTMLCanvasElement) {
     const near = Math.max(mount + offset, 1.23 * x + 0.91 * z + 0.4);
     const high =
       (shoulderY + linkA) * c + (1.95 * x + Math.abs(offset)) * s + 0.33;
-    const hh = Math.max(
-      1.62,
-      3.4 / aspect,
-      center + near * s,
-      (mount - offset) * s - center,
-      high - center,
-    );
-    camera.left = -(camera.right = hh * aspect);
+    // Each arm fits in a 3.64-unit vertical frame about its own workspace.
+    const hh = panelWidth
+      ? 1.82
+      : Math.max(
+          1.62,
+          3.4 / aspect,
+          center + near * s,
+          (mount - offset) * s - center,
+          high - center,
+        );
+    camera.left = -(camera.right =
+      hh * (panelWidth ? panelWidth / viewportHeight : aspect));
     camera.bottom = -(camera.top = hh);
     const focus = new Vector3(0, 1.28 * c, 0.03);
     camera.position
@@ -426,12 +440,36 @@ export function mountRobot(canvas: HTMLCanvasElement) {
       .add(focus);
     camera.lookAt(focus);
     camera.updateProjectionMatrix();
-    renderer.render(scene, camera);
+    renderer.clear();
+    if (!panelWidth) {
+      renderer.render(scene, camera);
+      return;
+    }
+    const w = viewportWidth,
+      h = viewportHeight;
+    renderer.setScissorTest(true);
+    for (const arm of [left, right]) {
+      left.parts.visible = arm === left;
+      right.parts.visible = arm === right;
+      const x = arm === left ? 0 : w - panelWidth;
+      renderer.setViewport(x, 0, panelWidth, h);
+      renderer.setScissor(x, 0, panelWidth, h);
+      // Translate after lookAt to keep both camera orientations identical.
+      camera.position.x += arm.side * 1.36;
+      renderer.render(scene, camera);
+      camera.position.x -= arm.side * 1.36;
+    }
+    left.parts.visible = right.parts.visible = true;
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, w, h);
   };
   return {
     resize(width: number, height: number) {
       if (!width || !height) return;
+      viewportWidth = width;
+      viewportHeight = height;
       aspect = width / height;
+      panelWidth = aspect > 3 ? Math.floor(width * 0.32) : 0;
       renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
       renderer.setSize(width, height, false);
       draw();

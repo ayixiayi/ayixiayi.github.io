@@ -99,6 +99,15 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
     line-height: 1.65;
     color: var(--mist);
   }
+  @media (min-width: 1060px) {
+    .now-row {
+      grid-template-columns: 54px minmax(0, 1fr);
+      gap: 14px;
+    }
+    .now-detail {
+      text-wrap: pretty;
+    }
+  }
   @media (max-width: 760px) {
     .index-title {
       flex-wrap: wrap;
@@ -117,7 +126,6 @@ const updatedDate = new Date(`${now.updated}T00:00:00Z`);
     .now-row {
       grid-template-columns: 1fr;
       gap: 5px;
-      padding-left: var(--inset);
     }
   }
 </style>

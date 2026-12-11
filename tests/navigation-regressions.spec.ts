@@ -147,6 +147,39 @@ test.describe('homepage without JavaScript', () => {
   });
 });
 
+test('featured projects align in one row on desktop and stack on mobile', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const cards = page.locator('.home-projects .project-card');
+  await expect(cards).toHaveCount(3);
+  await page.evaluate(() => document.fonts.ready);
+  const width = page.viewportSize()!.width;
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(width);
+  const boxes = await cards.evaluateAll((items) =>
+    items.map((item) => {
+      const { left, right, top, bottom } = item.getBoundingClientRect();
+      const titleTop = item.querySelector('h3')!.getBoundingClientRect().top;
+      return { left, right, top, bottom, titleTop };
+    }),
+  );
+  for (const [index, box] of boxes.entries()) {
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(width);
+    const previous = boxes[index - 1];
+    if (previous && width >= 900) {
+      expect(box.left).toBeGreaterThanOrEqual(previous.right);
+      expect(box.titleTop).toBeCloseTo(previous.titleTop, 0);
+    } else if (previous && width < 700) {
+      expect(box.top).toBeGreaterThanOrEqual(previous.bottom);
+    }
+    await cards.nth(index).locator('.example-link').click({ trial: true });
+  }
+});
+
 test('visitors can open the OpenMem case study from either catalogue and from search', async ({
   page,
 }) => {

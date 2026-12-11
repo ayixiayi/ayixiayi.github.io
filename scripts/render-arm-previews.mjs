@@ -13,22 +13,33 @@ try {
   page.on('pageerror', (e) => console.error(e.message));
   await page.goto(process.argv[2] || 'http://127.0.0.1:4321/');
   await page.locator('motion-viewer.ready canvas').waitFor({ timeout: 15000 });
-  for (const view of ['iso', 'front', 'top']) {
-    const picture = await page
-      .locator('motion-viewer')
-      .evaluate((viewer, view) => {
-        viewer.querySelector('[data-camera="' + view + '"]').click();
-        return viewer.querySelector('canvas').toDataURL('image/webp', 0.93);
-      }, view);
-    if (!picture.startsWith('data:image/webp;base64,'))
-      throw Error('WebP unavailable.');
-    const frame = Buffer.from(picture.split(',')[1], 'base64');
-    if (frame.length < 8000) throw Error('Empty frame');
-    await writeFile(
-      new URL('../public/images/arm-' + view + '.webp', import.meta.url),
-      frame,
-    );
-    console.log(view, frame.length);
+  for (const wide of [false, true]) {
+    await page.setViewportSize({ width: wide ? 1500 : 880, height: 940 });
+    await page.waitForFunction((wide) => {
+      const c = document.querySelector('motion-viewer canvas');
+      const splitView = c.width / c.height > 3;
+      return splitView === wide;
+    }, wide);
+    for (const view of ['iso', 'front', 'top']) {
+      const picture = await page
+        .locator('motion-viewer')
+        .evaluate((viewer, view) => {
+          viewer.querySelector('[data-camera="' + view + '"]').click();
+          return viewer.querySelector('canvas').toDataURL('image/webp', 0.93);
+        }, view);
+      if (!picture.startsWith('data:image/webp;base64,'))
+        throw Error('WebP unavailable.');
+      const frame = Buffer.from(picture.split(',')[1], 'base64');
+      if (frame.length < 8000) throw Error('Empty frame');
+      await writeFile(
+        new URL(
+          '../public/images/arm-' + (wide ? 'wide-' : '') + view + '.webp',
+          import.meta.url,
+        ),
+        frame,
+      );
+      console.log(wide, view, frame.length);
+    }
   }
 } finally {
   await browser.close();

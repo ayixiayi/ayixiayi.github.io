@@ -2,7 +2,7 @@
 
 [个人主页](https://www.ayixiayi.com/) · [项目](https://www.ayixiayi.com/projects/) · [博客](https://www.ayixiayi.com/blog/) · [画册](https://www.ayixiayi.com/plates/)
 
-![首页预览。双臂演示与两侧的肘关节角度曲线同步播放。](docs/homepage.webp)
+![首页预览。双臂分列在简介两侧，肘关节曲线与动作同步。](docs/homepage.webp)
 
 ## 本地开发
 
@@ -84,11 +84,11 @@ draft: true
 
 ## 首页双臂演示
 
-`src/pages/traces.webp.ts` 在构建时绘制背景中的两组曲线，导出为 `/traces.webp`。桌面和手机首屏先显示 WebP 静帧。演示进入视口且 WebGL 2 可用时，`MotionViewer` 按需加载 Three.js 和 `src/art/robot.ts`。8 秒动画支持播放、暂停、拖动进度、旋转视角和复位。
+`src/pages/traces.webp.ts` 在构建时绘制背景中的两组曲线，导出为 `/traces.webp`。桌面和手机首屏先显示 WebP 静帧。宽度达到 900 像素时，同一个 WebGL 画布分两个视口，分别显示左右臂。窄屏上共用一个视口，切换布局会保留视角和进度。演示进入视口且 WebGL 2 可用时，`MotionViewer` 按需加载 Three.js 和 `src/art/robot.ts`。8 秒动画支持播放、暂停、拖动进度、旋转视角和复位。
 
-`src/art/kinematics.ts` 根据抓放轨迹和连杆长度计算肩、肘关节的角度。模型和两条曲线共用同一个时间参数。数值为简化模型的计算结果，未使用实机数据或物理仿真。
+`src/art/kinematics.ts` 根据抓放轨迹和连杆长度计算肩、肘关节的角度。模型和两条曲线共用同一个时间参数。数值由简化模型计算。HG-RLT 项目页的人工接管回放单独使用该项目的回归测试样例。
 
-WebGL 不可用时仍可在斜视、正视、俯视三张静帧间切换。禁用 JavaScript 时只显示斜视图。修改模型或镜头后，启动 `npm run dev` 或使用最新构建启动 `npm run preview`，再在另一终端运行以下命令更新 `public/images/arm-*.webp`。
+WebGL 不可用时，宽屏和窄屏各有斜视、正视、俯视三张静帧可切换。禁用 JavaScript 时只显示斜视图。修改模型或镜头后，启动 `npm run dev` 或使用最新构建启动 `npm run preview`，再在另一终端运行以下命令更新 `public/images/arm-*.webp`。
 
 ```sh
 node scripts/render-arm-previews.mjs http://127.0.0.1:4321/

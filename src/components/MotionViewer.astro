@@ -59,14 +59,17 @@ const views = [
       </div>
     ))}
     <div class="scene">
-      <img
-        class="still"
-        src="/images/arm-iso.webp"
-        fetchpriority="high"
-        width="1320"
-        height="660"
-        alt="两条机械臂沿薄荷绿和紫色的轨迹搬运方块"
-      />
+      <picture>
+        <source media="(min-width: 900px)" srcset="/images/arm-wide-iso.webp" />
+        <img
+          class="still"
+          src="/images/arm-iso.webp"
+          fetchpriority="high"
+          width="982"
+          height="492"
+          alt="两条机械臂沿薄荷绿和紫色的轨迹搬运方块"
+        />
+      </picture>
       <canvas aria-hidden="true"></canvas>
       <div class="axis" aria-hidden="true">
         <svg viewBox="0 0 60 60" fill="none" stroke-width="1.4">
@@ -221,7 +224,11 @@ const views = [
         if (robot) {
           robot.view(v);
           axisUpdate();
-        } else still.src = '/images/arm-' + v + '.webp';
+        } else {
+          $<HTMLSourceElement>('source').srcset =
+            '/images/arm-wide-' + v + '.webp';
+          still.src = '/images/arm-' + v + '.webp';
+        }
       };
       $('.views').hidden = false;
       cameras.forEach((btn) =>
@@ -535,8 +542,8 @@ const views = [
     gap: 28px;
     width: 100%;
     margin: 16px auto 0;
-    border-block: 1px solid var(--rule);
-    min-height: 68px;
+    border-top: 1px solid var(--rule);
+    min-height: 64px;
   }
   .caption {
     gap: 14px;
@@ -657,6 +664,46 @@ const views = [
     }
     .caption {
       gap: 9px;
+    }
+  }
+  @media (min-width: 900px) {
+    motion-viewer {
+      grid-area: 1 / 1;
+      width: min(100%, 1500px);
+    }
+    .field {
+      grid-template-columns: 32% 36% 32%;
+      row-gap: 14px;
+    }
+    .scene {
+      grid-column: 1 / -1;
+      aspect-ratio: 4.3;
+    }
+    .axis {
+      width: 36px;
+      left: 4%;
+      bottom: 2%;
+    }
+    .chart {
+      grid-row: 2;
+      width: clamp(194px, 16.7vw, 252px);
+      display: grid;
+      grid-template-columns: 1fr 53%;
+      align-items: center;
+    }
+    .chart svg {
+      grid-area: 1 / 2 / span 2;
+    }
+    .reading {
+      font-size: 18px;
+      margin: 4px 0 0;
+    }
+    .deck {
+      width: min(90vw, 1260px);
+      margin-top: clamp(34px, 3.7vw, 58px);
+    }
+    .transport {
+      max-width: min(36vw, 430px);
     }
   }
   @media (max-width: 820px) {

@@ -210,7 +210,7 @@ button {
 
 /* Shared folios on the home page */
 .index-row {
-  width: min(90%, 1180px);
+  width: min(90%, 1260px);
   padding-block: clamp(48px, 4.2vw, 70px) 8px;
 }
 .index-title {
@@ -327,7 +327,7 @@ button {
   font-size: 15px;
   line-height: 1.75;
   margin-top: 6px;
-  color: #c2c2c4;
+  color: var(--project-summary, #c2c2c4);
   overflow-wrap: anywhere;
 }
 .project-tags {
@@ -368,6 +368,72 @@ button {
 .example-link:hover,
 .repo-link:hover {
   color: var(--snow);
+}
+
+.home-projects {
+  --project-summary: var(--fog);
+}
+.home-projects .work-links {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+.home-projects .work-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 900px) {
+  .home-projects {
+    --gutter: clamp(20px, 2.6vw, 40px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .home-projects .project-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    align-items: start;
+    gap: 0;
+    border: 0;
+    padding: clamp(24px, 2.2vw, 38px) var(--gutter) 0;
+  }
+  .home-projects .project-card + .project-card {
+    border-left: 1px solid var(--rule);
+  }
+  .home-projects .project-card:first-child {
+    padding-left: 0;
+  }
+  .home-projects .project-card:last-child {
+    padding-right: 0;
+  }
+  .home-projects .work-body {
+    display: contents;
+  }
+  .home-projects .work-no,
+  .home-projects .project-tags {
+    display: none;
+  }
+  .home-projects .project-visual {
+    grid-area: 3 / 1;
+    width: min(100%, 318px);
+    justify-self: center;
+    margin: 18px 0 12px;
+  }
+  .home-projects .card-link {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .home-projects .work-links {
+    grid-area: 4/1;
+    margin: 0;
+    gap: 10px;
+  }
+  .home-projects .work-body > p:not(.work-meta) {
+    margin-top: 10px;
+    line-height: 1.65;
+    text-wrap: pretty;
+  }
 }
 .post-list,
 .blog-entries {
@@ -1306,5 +1372,24 @@ button {
   }
   .project-card h3 {
     font-size: 28px;
+  }
+}
+
+@media (max-width: 570px) {
+  .home-projects .project-card {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .home-projects .work-body {
+    display: contents;
+  }
+  .home-projects .work-links {
+    grid-area: 4/1;
+    margin-top: 0;
+  }
+  .home-projects .project-visual {
+    grid-area: 3/1;
+    margin: 16px auto 6px;
   }
 }

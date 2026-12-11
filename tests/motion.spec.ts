@@ -74,6 +74,29 @@ test.describe('interactive arm model', () => {
   });
 });
 
+test('resizing from split views to a shared scene preserves the playhead and camera', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1120, height: 800 });
+  await page.goto('/');
+  const viewer = page.locator('motion-viewer');
+  await expect(viewer).toHaveClass(/ready/, { timeout: 15000 });
+  const canvas = viewer.locator('canvas');
+  const aspect = () =>
+    canvas.evaluate((c: HTMLCanvasElement) => c.width / c.height);
+  await expect.poll(aspect).toBeGreaterThan(4);
+  await page.getByRole('link', { name: '浏览项目' }).click({ trial: true });
+  const top = viewer.getByRole('button', { name: '俯视' });
+  await top.click();
+  const slider = viewer.getByRole('slider');
+  await slider.press('Home');
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect.poll(aspect).toBeCloseTo(2, 1);
+  await expect(top).toHaveAttribute('aria-pressed', 'true');
+  await expect(slider).toHaveValue('0');
+});
+
 test('without WebGL, camera presets still work without loading the renderer', async ({
   page,
 }) => {
@@ -92,7 +115,15 @@ test('without WebGL, camera presets still work without loading the renderer', as
   await expect(viewer.getByRole('slider')).toHaveCount(0);
   const image = viewer.getByRole('img');
   await expect(image).toHaveAttribute('src', '/images/arm-front.webp');
-  await image.evaluate((img: HTMLImageElement) => img.decode());
+  const selected = await image.evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    return new URL(img.currentSrc).pathname;
+  });
+  expect(selected).toBe(
+    page.viewportSize()!.width >= 900
+      ? '/images/arm-wide-front.webp'
+      : '/images/arm-front.webp',
+  );
   expect(scripts.some((s) => /\/robot\.[^/]+\.js$/.test(s))).toBe(false);
 });
 
